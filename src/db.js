@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS items (
   category      TEXT NOT NULL,
   found_place   TEXT NOT NULL,
   found_at      TEXT NOT NULL,              -- 습득 날짜 (YYYY-MM-DD)
+  found_lat     REAL,                       -- 습득 위치 위도 (지도에서 찍은 곳, 선택)
+  found_lng     REAL,                       -- 습득 위치 경도
   description   TEXT NOT NULL DEFAULT '',   -- 누구나 볼 수 있는 설명
   secret_detail TEXT NOT NULL,              -- 주인 확인용 숨긴 특징 (관리자·등록자만)
   status        TEXT NOT NULL DEFAULT 'STORED'
@@ -80,7 +82,15 @@ function openDb(file = process.env.DB_FILE || path.join(__dirname, '..', 'data',
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON'); // 외래 키 검사 켜기 (SQLite는 기본이 꺼짐)
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+// 이미 만들어진 DB(배포 서버)에 새 컬럼이 없으면 추가한다
+function migrate(db) {
+  const columns = db.prepare('PRAGMA table_info(items)').all().map((c) => c.name);
+  if (!columns.includes('found_lat')) db.exec('ALTER TABLE items ADD COLUMN found_lat REAL');
+  if (!columns.includes('found_lng')) db.exec('ALTER TABLE items ADD COLUMN found_lng REAL');
 }
 
 module.exports = { openDb };
