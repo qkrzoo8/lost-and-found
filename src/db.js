@@ -70,6 +70,36 @@ CREATE TABLE IF NOT EXISTS message_reads (
   PRIMARY KEY (claim_id, user_id)
 );
 
+-- 분실 신고: 물건을 잃어버린 사람이 "찾고 있어요" 글을 남긴다. 비슷한 물건이 등록되면 알림
+CREATE TABLE IF NOT EXISTS lost_reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id    INTEGER NOT NULL REFERENCES users(id),
+  title       TEXT NOT NULL,
+  category    TEXT NOT NULL,
+  lost_place  TEXT NOT NULL,
+  lost_at     TEXT NOT NULL,              -- 잃어버린 날짜 (YYYY-MM-DD)
+  lost_lat    REAL,
+  lost_lng    REAL,
+  description TEXT NOT NULL DEFAULT '',
+  status      TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  closed_at   TEXT
+);
+
+-- 알림: 신청 승인·거절, 새 신청, 새 메시지, 분실 신고와 비슷한 물건 등록
+CREATE TABLE IF NOT EXISTS notifications (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  type       TEXT NOT NULL CHECK (type IN ('CLAIM_NEW', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'MESSAGE', 'MATCH')),
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  link       TEXT NOT NULL DEFAULT '',    -- 눌렀을 때 갈 화면 (#/items/3 등)
+  read_at    TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id);
+CREATE INDEX IF NOT EXISTS idx_reports_status ON lost_reports(status, category);
 CREATE INDEX IF NOT EXISTS idx_messages_claim ON messages(claim_id, id);
 CREATE INDEX IF NOT EXISTS idx_claims_item_status ON claims(item_id, status);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
