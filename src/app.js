@@ -33,6 +33,13 @@ function requireFields(body, rules) {
   return out;
 }
 
+// 실제로 있는 날짜인지까지 확인 (2026-02-30 같은 값은 거절)
+function isDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const d = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
+}
+
 function idParam(req, name = 'id') {
   const id = Number(req.params[name]);
   if (!Number.isInteger(id) || id <= 0) throw new ApiError(400, 'INVALID_ID', '잘못된 번호입니다.');
@@ -97,7 +104,16 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     if (category && !CATEGORIES.includes(category))
       throw new ApiError(400, 'INVALID_CATEGORY', `종류는 ${CATEGORIES.join(', ')} 중 하나여야 합니다.`);
     const q = String(req.query.q || '').trim().slice(0, 50);
-    res.json(items.list({ status, category, q }, req.user));
+    const posted = req.query.posted || '';
+    if (posted && !isDate(posted)) throw new ApiError(400, 'INVALID_DATE', '등록일은 YYYY-MM-DD 형식이어야 합니다.');
+    res.json(items.list({ status, category, q, posted }, req.user));
+  });
+
+  // 달력: ?month=YYYY-MM 의 날짜별 등록 수 (/items/:id 보다 먼저 등록해야 함)
+  api.get('/items/calendar', (req, res) => {
+    const month = String(req.query.month || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ApiError(400, 'INVALID_MONTH', '달은 YYYY-MM 형식이어야 합니다.');
+    res.json(items.calendar(month));
   });
 
   api.get('/items/:id', optionalLogin, (req, res) => res.json(items.get(idParam(req), req.user)));
