@@ -9,6 +9,12 @@
 3. 관리자가 신청 내용과 숨긴 특징을 비교해 한 명을 **승인**합니다. 나머지 신청은 자동으로 거절되고, 물건은 **인계 대기**가 됩니다.
 4. 관리자가 물건을 전달한 뒤 **인계 완료**로 처리합니다. 주인이 나타나지 않는 물건은 **폐기**로 처리합니다.
 
+그 밖의 기능
+
+- **사진**: 등록할 때 사진 1장을 올릴 수 있습니다(JPG·PNG·WEBP, 2MB 이하, 화면에서 자동으로 줄여서 전송).
+- **지도**: 등록할 때 전북대학교 지도에서 주운 곳에 핀을 꽂고(캠퍼스 중심 3km 안쪽만), 지도 메뉴에서 모든 분실물 위치를 볼 수 있습니다. 지도는 Leaflet + OpenStreetMap(CARTO 타일)을 사용해 API 키가 필요 없습니다.
+- **메시지**: 소유 신청마다 대화방이 생기고, 신청자·습득자·관리자만 읽고 쓸 수 있습니다. 취소·거절된 신청이나 인계·폐기된 물건의 대화는 읽기만 할 수 있습니다. 메뉴에 안 읽은 메시지 수가 표시됩니다.
+
 ## 상태
 
 | 대상 | 상태 흐름 |
@@ -23,7 +29,7 @@
 - 서버: Node.js, Express 5
 - DB: SQLite (better-sqlite3)
 - 인증: JWT (jsonwebtoken), 비밀번호는 bcryptjs 해시
-- 화면: Express가 제공하는 정적 HTML/CSS/바닐라 JS (`public/`)
+- 화면: Express가 제공하는 정적 HTML/CSS/바닐라 JS (`public/`), 지도는 Leaflet
 - 테스트: Jest + supertest (메모리 SQLite)
 
 ## 폴더 구조
@@ -35,7 +41,13 @@ src/        서버 코드
   items.js    분실물 업무 규칙
   claims.js   소유 신청 업무 규칙 (승인 트랜잭션)
   db.js       SQLite 연결과 테이블 정의
-public/     화면 (index.html, app.js, style.css)
+  photos.js   사진 검사·저장
+  messages.js 메시지(대화방) 규칙
+public/     화면
+  index.html  뼈대 (메뉴 영역)
+  style.css   디자인
+  img/        입체 캠퍼스 그림
+  js/         공통 도우미, 지도, 메뉴, 화면별 파일(pages/), 라우터
 scripts/    DB 초기화, 시드
 tests/      자동화 테스트
 deploy/     systemd 서비스 파일, 업데이트 스크립트
@@ -88,7 +100,7 @@ npm run seed      # 초기화 + 예시 데이터
 npm test
 ```
 
-테스트는 메모리 SQLite를 쓰므로 실제 DB에 영향을 주지 않습니다. 정상 흐름, 권한, 소유권, 상태, 입력 검사, 중복 요청, 승인 트랜잭션 롤백, 숨긴 특징 노출을 확인합니다.
+테스트는 메모리 SQLite를 쓰므로 실제 DB에 영향을 주지 않습니다. 정상 흐름, 권한, 소유권, 상태, 입력 검사, 중복 요청, 승인 트랜잭션 롤백, 숨긴 특징 노출, 사진 검사, 습득 위치 범위, 메시지 권한·읽음 처리를 확인합니다.
 
 ## API
 
@@ -107,6 +119,14 @@ npm test
 | POST | /api/items/:id/claims | 로그인, 등록자 아님 | 403 본인 물건, 409 보관 중 아님·중복 신청 |
 | GET | /api/my/claims | 로그인 | 401 |
 | POST | /api/claims/:id/cancel | 신청자 본인 | 403, 409 신청 중 아님 |
+| GET | /api/items/:id/photo | 누구나 | 404 사진 없음 |
+| PUT | /api/items/:id/photo | 등록자·관리자 | 403, 409 종료된 물건, 400 형식·크기 |
+| GET | /api/items/:id/claims | 등록자·관리자 (이메일은 관리자만) | 403 |
+| GET | /api/campus | 누구나 | 지도 중심과 허용 반경 |
+| GET | /api/messages | 로그인 | 내가 참여한 대화방 목록 |
+| GET | /api/messages/unread | 로그인 | 안 읽은 메시지 수 |
+| GET | /api/claims/:id/messages | 신청자·습득자·관리자 | 403, 404 |
+| POST | /api/claims/:id/messages | 신청자·습득자·관리자 | 403, 400 빈 메시지, 409 끝난 대화 |
 | GET | /api/admin/items/:id/claims | 관리자 | 403 |
 | POST | /api/admin/claims/:id/approve | 관리자 | 403, 409 상태 오류 |
 | POST | /api/admin/claims/:id/reject | 관리자 | 403, 409 상태 오류 |
