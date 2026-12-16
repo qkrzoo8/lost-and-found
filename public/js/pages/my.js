@@ -25,12 +25,14 @@ async function myPage() {
 function claimRow(c) {
   const item = { id: c.item_id, title: c.item_title, has_photo: c.has_photo, category: c.category, updated_at: c.item_updated_at };
   const note = c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER' ? ' · <b style="color:var(--stored)">학생지원팀에서 받아 가세요</b>' : '';
+  // 인계 확인 코드: 받으러 갈 때 학생지원팀에 알려 주는 6자리 (본인에게만 보임)
+  const code = c.handover_code ? `<div class="handover-code"><small>인계 확인 코드</small><b>${esc(c.handover_code)}</b><span>받으러 갈 때 학생지원팀에 알려 주세요. 다른 사람에게 보여 주지 마세요.</span></div>` : '';
   return `
     <div class="row-card">
       <a class="thumb" href="#/items/${c.item_id}">${photoOf(item)}</a>
       <div class="txt"><a href="#/items/${c.item_id}"><strong>${esc(c.item_title)}</strong></a>
         <span class="sub" style="font-size:13px">${esc(c.proof_text)}</span>
-        <span class="sub" style="font-size:12.5px">${esc(c.created_at)} 신청 · 물건 ${ITEM_STATUS[c.item_status]}${note}</span></div>
+        <span class="sub" style="font-size:12.5px">${esc(c.created_at)} 신청 · 물건 ${ITEM_STATUS[c.item_status]}${note}</span>${code}</div>
       <div class="side">${tag(c.status, CLAIM_STATUS)}
         <a class="btn small ghost" href="#/messages/${c.id}">${icon('chat')}대화</a>
         ${c.status === 'REQUESTED' ? `<button class="btn small ghost" data-action="/claims/${c.id}/cancel" data-done="신청을 취소했습니다." data-confirm="이 신청을 취소할까요?">취소</button>` : ''}</div>
