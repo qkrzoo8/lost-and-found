@@ -51,6 +51,24 @@ CREATE TABLE IF NOT EXISTS item_photos (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 메시지: 소유 신청 하나마다 대화방 (신청자·습득자·관리자만)
+CREATE TABLE IF NOT EXISTS messages (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  claim_id   INTEGER NOT NULL REFERENCES claims(id),
+  sender_id  INTEGER NOT NULL REFERENCES users(id),
+  body       TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 1000),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 읽음 기록: 사용자가 대화방에서 마지막으로 읽은 메시지 번호
+CREATE TABLE IF NOT EXISTS message_reads (
+  claim_id     INTEGER NOT NULL REFERENCES claims(id),
+  user_id      INTEGER NOT NULL REFERENCES users(id),
+  last_read_id INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (claim_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_claim ON messages(claim_id, id);
 CREATE INDEX IF NOT EXISTS idx_claims_item_status ON claims(item_id, status);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
 `;
