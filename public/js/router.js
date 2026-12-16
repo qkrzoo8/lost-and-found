@@ -11,13 +11,13 @@ async function route() {
   try {
     if (itemMatch) await detailPage(itemMatch[1]);
     else if (chatMatch) await messagesPage(chatMatch[1]);
-    else if (path === '/map') await mapPage(params);
+    else if (path === '/list') await listPage(params);
     else if (path === '/new') newItemPage();
     else if (path === '/my') await myPage();
     else if (path === '/admin') await adminPage();
     else if (path === '/login') authPage('login');
     else if (path === '/signup') authPage('signup');
-    else await listPage(params);
+    else await homePage(); // '/' 와 예전 주소 '/map' 은 첫 화면
   } catch (err) {
     app.innerHTML = `<div id="msg">${msgBox(err.message)}</div><a class="btn ghost" href="#/">${icon('back')}목록으로</a>`;
   }

@@ -7,13 +7,13 @@ async function detailPage(id) {
   // 습득자와 관리자는 신청 목록을 본다 (승인·거절 버튼은 관리자만)
   const claims = isAdmin || isFinder ? await api('GET', `/items/${id}/claims`) : [];
   const hasPlace = item.found_lat !== null && item.found_lat !== undefined;
-  setCrumb('<a href="#/">분실물 목록</a>', item.title);
+  setCrumb('<a href="#/list">분실물 목록</a>', item.title);
 
   app.innerHTML = `
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
     <section class="detail">
       <div class="info">
-        <div class="bar"><a class="round" href="#/" aria-label="목록으로">${icon('back')}</a>${tag(item.status, ITEM_STATUS)}</div>
+        <div class="bar"><a class="round" href="#/list" aria-label="목록으로">${icon('back')}</a>${tag(item.status, ITEM_STATUS)}</div>
         <div>
           <h1>${esc(item.title)}</h1>
           <div class="meta">${icon('pin')}<span>${esc(item.found_place)}</span></div>

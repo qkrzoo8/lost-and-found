@@ -1,4 +1,4 @@
-// 분실물 목록: 첫 화면 배너(입체 캠퍼스 그림) + 검색·종류·상태 필터 + 사진 카드
+// 분실물 목록: 검색·종류·상태 필터 + 사진 카드
 async function listPage(params) {
   const status = params.get('status') || '';
   const category = params.get('category') || '';
@@ -8,9 +8,9 @@ async function listPage(params) {
   const link = (change) => {
     const next = new URLSearchParams({ status, category, q, ...change });
     for (const [k, v] of [...next]) if (!v) next.delete(k);
-    return `#/?${next}`;
+    return `#/list?${next}`;
   };
-  const query = link({}).slice(3);
+  const query = link({}).split('?')[1];
   const [items, all] = await Promise.all([
     api('GET', `/items${query ? `?${query}` : ''}`),
     query ? api('GET', '/items') : null,
@@ -18,29 +18,14 @@ async function listPage(params) {
   const every = all || items;
   const count = (s) => every.filter((it) => it.status === s).length;
   const user = session.user;
-  setCrumb('분실물 목록');
 
   const chips = [['', '전체'], ...Object.entries(ITEM_STATUS)].map(([v, name]) =>
     `<a href="${link({ status: v })}" class="${v === status ? 'on' : ''}">${name}</a>`).join('');
 
   app.innerHTML = `
     ${msgBox(takeFlash(), 'ok')}
-    <section class="hero">
-      <div>
-        <h1>잃어버린 물건,<br><em>캠퍼스 안에서</em> 찾아요</h1>
-        <p>전북대학교에서 주운 물건이 모이는 곳이에요. 사진과 지도로 확인하고, 내 물건이면 소유 신청을 보내세요.</p>
-        <div class="actions">
-          ${user ? `<a class="btn lime" href="#/new">${icon('plus')}주운 물건 등록</a>` : `<a class="btn lime" href="#/login">${icon('login')}로그인하고 시작하기</a>`}
-          <a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.35)" href="#/map">${icon('map')}지도로 보기</a>
-        </div>
-        <div class="nums">
-          <div><b>${count('STORED')}</b><span>보관 중</span></div>
-          <div><b>${count('PENDING_HANDOVER')}</b><span>인계 대기</span></div>
-          <div><b>${count('HANDED_OVER')}</b><span>주인 품으로</span></div>
-        </div>
-      </div>
-      <img src="/img/campus.svg" alt="">
-    </section>
+    ${pageHead('분실물 목록', '분실물 목록', `지금까지 ${every.length}건이 등록됐어요. 보관 중 ${count('STORED')}건, 인계 대기 ${count('PENDING_HANDOVER')}건.`,
+      user ? `<a class="btn" href="#/new">${icon('plus')}주운 물건 등록</a>` : '')}
     <form id="search" class="toolbar" role="search">
       <label class="search">${icon('search')}<input name="q" value="${esc(q)}" placeholder="물건 이름, 장소로 검색" aria-label="검색어"></label>
       <select name="category" class="select" aria-label="종류">
@@ -50,7 +35,7 @@ async function listPage(params) {
     </form>
     <div class="chips">${chips}</div>
     ${items.length ? `<div class="grid">${items.map(itemCard).join('')}</div>`
-      : emptyBox('search', `해당하는 분실물이 없습니다.${q || category || status ? '<br><a href="#/">조건 지우기</a>' : ''}`)}`;
+      : emptyBox('search', `해당하는 분실물이 없습니다.${q || category || status ? '<br><a href="#/list">조건 지우기</a>' : ''}`)}`;
 
   const form = document.getElementById('search');
   form.onsubmit = (e) => { e.preventDefault(); const d = formData(form); location.hash = link({ q: d.q.trim(), category: d.category }); };
