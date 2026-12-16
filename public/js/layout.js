@@ -84,5 +84,6 @@ function toggleTheme() {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
   localStorage.setItem('theme', next);
+  document.querySelector('meta[name=theme-color]').content = next === 'dark' ? '#000000' : '#f8f8f3';
   renderLayout();
 }

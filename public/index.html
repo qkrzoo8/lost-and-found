@@ -14,6 +14,7 @@
     // 다크 모드: 저장된 선택 → 없으면 기기 설정. 화면이 그려지기 전에 정해서 깜빡임을 막는다
     document.documentElement.dataset.theme = localStorage.getItem('theme')
       || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.querySelector('meta[name=theme-color]').content = document.documentElement.dataset.theme === 'dark' ? '#000000' : '#f8f8f3';
   </script>
 </head>
 <body>
