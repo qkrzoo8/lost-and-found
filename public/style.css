@@ -53,6 +53,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- 머리글 ---------- */
 .crumb { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.crumb a { display: inline-flex; align-items: center; gap: 4px; }
 .crumb b { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
 h1 { font-size: 28px; letter-spacing: -.6px; margin: 0 0 6px; font-weight: 700; }
@@ -80,7 +81,8 @@ h2 .n { color: var(--muted); font-weight: 500; }
 .chips::-webkit-scrollbar { display: none; }
 .chips a { flex: none; height: 36px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: var(--soft); color: #4a4a56; font-size: 14px; }
 .chips a.on { background: var(--ink); color: #fff; }
-.chips a .dot { width: 7px; height: 7px; border-radius: 50%; }
+.chips a .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chips a.on .dot { background: #fff !important; }
 
 /* ---------- 상태 표시 ---------- */
 .tag { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #fff; }
@@ -98,9 +100,9 @@ h2 .n { color: var(--muted); font-weight: 500; }
 
 /* ---------- 분실물 카드 ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
-.item { display: flex; flex-direction: column; border-radius: 20px; padding: 8px; transition: transform .16s ease, box-shadow .16s ease; }
+.item { display: flex; flex-direction: column; border-radius: 20px; padding: 8px; background: var(--soft); transition: transform .16s ease, box-shadow .16s ease; }
 .item:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(40, 40, 80, .10); }
-.item .ph { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.55); }
+.item .ph { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; }
 .item .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .item .ph .tag { position: absolute; left: 10px; top: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .item .body { background: #fff; border-radius: 14px; margin-top: 8px; padding: 12px 14px; display: grid; gap: 4px; }
@@ -196,10 +198,18 @@ label.field .hint { font-weight: 400; color: var(--muted); }
   .item .foot { display: none; }
   .detail, .split, .form-grid { grid-template-columns: 1fr; }
   .head .btn { display: none; }
+  .toolbar { flex-wrap: nowrap; }
+  .search { min-width: 0; }
+  .select { width: 118px; flex: none; padding-left: 14px; padding-right: 30px; background-position: right 12px center; }
   .row-card { grid-template-columns: 52px 1fr; }
   .thumb { width: 52px; height: 52px; }
   .row-card .side { grid-column: 1 / -1; justify-content: flex-start; }
   .claim { grid-template-columns: auto 1fr; }
+  .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats:has(> :nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
+  .stat { padding: 12px 14px; border-radius: 16px; }
+  .stat b { font-size: 22px; }
+  .stat span { font-size: 12px; }
   .claim > .tag { grid-column: 2; justify-self: start; }
   /* 아래쪽에 떠 있는 메뉴 */
   .tabbar { display: flex; position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom));
