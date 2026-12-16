@@ -12,9 +12,9 @@ function menuItems() {
     items.push({ href: '#/messages', icon: 'chat', label: '메시지', badge: unread });
     items.push({ href: '#/my', icon: 'inbox', label: '내 신청' });
     if (user.role === 'ADMIN') items.push({ href: '#/admin', icon: 'shield', label: '관리' });
-  } else {
-    items.push({ href: '#/login', icon: 'login', label: '로그인' });
   }
+  // 로그인은 오른쪽 위 버튼에 있으니 메뉴에는 '이용 안내'를 둔다
+  items.push({ href: '#/guide', icon: 'info', label: '이용 안내' });
   return items;
 }
 
@@ -47,7 +47,7 @@ function renderLayout() {
     : '<a class="btn small ghost" href="#/login">로그인</a><a class="btn small" href="#/signup">회원가입</a>';
   document.getElementById('who-m').innerHTML = user
     ? `<a href="#" data-logout aria-label="로그아웃 (${esc(user.name)})" title="로그아웃">${avatar(user.name, user.id)}</a>`
-    : '<a class="btn small" href="#/signup">회원가입</a>';
+    : '<a class="btn small" href="#/login">로그인</a>';
   document.getElementById('rail-me').innerHTML = user
     ? `<a href="#" class="icon-btn" data-logout title="로그아웃" aria-label="로그아웃">${icon('logout')}</a>` : '';
 
