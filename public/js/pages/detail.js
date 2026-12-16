@@ -17,6 +17,7 @@ async function detailPage(id) {
         <div>
           <h1>${esc(item.title)}</h1>
           <div class="meta">${icon('pin')}<span>${esc(item.found_place)}</span></div>
+          <div class="meta">${icon('calendar')}<span>${postedAt(item.created_at)} 등록</span></div>
         </div>
         <div class="facts">
           <div><small>종류</small><b>${esc(item.category)}</b></div>
