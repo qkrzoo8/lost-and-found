@@ -116,3 +116,41 @@ describe('검색과 종류 필터', () => {
     expect((await t.api().get('/api/items').query({ category: '자동차' })).status).toBe(400);
   });
 });
+
+describe('습득 위치', () => {
+  const base = { title: '지갑', category: '지갑', found_place: '중앙도서관', found_at: '2026-12-10', secret_detail: '특징' };
+
+  test('전북대 안쪽 좌표는 저장되고 목록에 나온다', async () => {
+    const t = setup();
+    const kim = await t.user('kim');
+    const res = await t.api().post('/api/items').set('Authorization', kim.auth).send({ ...base, found_lat: 35.8476, found_lng: 127.1325 });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ found_lat: 35.8476, found_lng: 127.1325 });
+    expect((await t.api().get('/api/items')).body[0].found_lat).toBe(35.8476);
+  });
+
+  test('위치 없이도 등록할 수 있다 (선택 항목)', async () => {
+    const t = setup();
+    const kim = await t.user('kim');
+    const res = await t.api().post('/api/items').set('Authorization', kim.auth).send(base);
+    expect(res.status).toBe(201);
+    expect(res.body.found_lat).toBeNull();
+  });
+
+  test('서울처럼 먼 곳은 400, 저장 안 됨', async () => {
+    const t = setup();
+    const kim = await t.user('kim');
+    const res = await t.api().post('/api/items').set('Authorization', kim.auth).send({ ...base, found_lat: 37.5665, found_lng: 126.978 });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('LOCATION_OUT_OF_RANGE');
+    expect(t.db.prepare('SELECT COUNT(*) n FROM items').get().n).toBe(0);
+  });
+
+  test('위도만 있거나 숫자가 아니면 400', async () => {
+    const t = setup();
+    const kim = await t.user('kim');
+    const post = (extra) => t.api().post('/api/items').set('Authorization', kim.auth).send({ ...base, ...extra });
+    expect((await post({ found_lat: 35.84 })).status).toBe(400);
+    expect((await post({ found_lat: 'abc', found_lng: 127.1 })).status).toBe(400);
+  });
+});
