@@ -1,6 +1,8 @@
 // 시드 데이터: DB를 초기화한 뒤 관리자 1명, 학생 3명, 분실물·신청 예시를 넣는다.  npm run seed
 require('dotenv').config({ quiet: true });
 require('./init-db');
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const { openDb } = require('../src/db');
 
@@ -24,10 +26,21 @@ const wallet = addItem.run(kim, '검은색 반지갑', '지갑', '중앙도서�
   '가죽 반지갑입니다. 학생증은 없어요.', '안쪽에 노란 포스트잇과 영화표 2장', 'STORED').lastInsertRowid;
 const airpods = addItem.run(lee, '에어팟 프로 케이스', '전자기기', '공학관 201호', '2026-12-12',
   '흰색 케이스만 있습니다.', '뒷면에 고양이 스티커', 'PENDING_HANDOVER').lastInsertRowid;
-addItem.run(park, '남색 우산', '기타', '학생회관 1층 입구', '2026-12-14',
-  '장우산, 손잡이 나무', '손잡이에 이니셜 J.H', 'STORED');
-addItem.run(kim, '전공책 "자료구조"', '책·문구', '인문관 벤치', '2026-11-20',
-  '3개월 넘게 주인이 나타나지 않음', '첫 장에 연필로 이름 적힘', 'DISPOSED');
+const umbrella = addItem.run(park, '남색 우산', '기타', '학생회관 1층 입구', '2026-12-14',
+  '장우산, 손잡이 나무', '손잡이에 이니셜 J.H', 'STORED').lastInsertRowid;
+const book = addItem.run(kim, '전공책 "자료구조"', '책·문구', '인문관 벤치', '2026-11-20',
+  '3개월 넘게 주인이 나타나지 않음', '첫 장에 연필로 이름 적힘', 'DISPOSED').lastInsertRowid;
+const card = addItem.run(lee, '파란색 학생증', '카드·신분증', '제2학생회관 식당', '2026-12-15',
+  '사진이 붙은 학생증입니다.', '뒷면에 버스 카드 스티커', 'STORED').lastInsertRowid;
+
+// 예시 사진 (scripts/seed-photos 의 그림 파일)
+const addPhoto = db.prepare("INSERT INTO item_photos (item_id, mime, data) VALUES (?, 'image/jpeg', ?)");
+const photo = (name) => fs.readFileSync(path.join(__dirname, 'seed-photos', `${name}.jpg`));
+addPhoto.run(wallet, photo('wallet'));
+addPhoto.run(airpods, photo('airpods'));
+addPhoto.run(umbrella, photo('umbrella'));
+addPhoto.run(book, photo('book'));
+addPhoto.run(card, photo('card'));
 
 const addClaim = db.prepare(`INSERT INTO claims (item_id, claimant_id, proof_text, status, decided_at, decided_by)
   VALUES (?, ?, ?, ?, ?, ?)`);
