@@ -112,7 +112,10 @@ async function detailPage(id) {
 
 function claimSection(item, user, isFinder) {
   if (!user) return `<div class="card">내 물건이라면 <a href="#/login">로그인</a> 후 소유 신청을 할 수 있습니다.</div>`;
-  if (isFinder || user.role === 'ADMIN' || item.status !== 'STORED') return '';
+  if (isFinder) return '<div class="card muted">내가 등록한 분실물입니다. 신청 처리는 관리자가 합니다.</div>';
+  if (item.my_claim) return `<div class="card row"><span>이 물건에 소유 신청을 했습니다.</span>
+    <span>${badge(item.my_claim.status, CLAIM_STATUS)} <a href="#/my">내 신청 보기</a></span></div>`;
+  if (user.role === 'ADMIN' || item.status !== 'STORED') return '';
   return `
     <div class="card">
       <h2 style="margin-top:0">내 물건이에요</h2>
