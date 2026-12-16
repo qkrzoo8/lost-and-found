@@ -1,0 +1,142 @@
+# 캠퍼스 분실물 찾기
+
+학생이 습득한 분실물을 등록하고, 주인이라고 생각하는 학생이 소유 신청을 하면, 관리자가 그중 한 명을 확인해 인계하는 웹서비스입니다. (웹서비스설계 Term Project)
+
+## 핵심 흐름
+
+1. 학생 A가 주운 물건을 등록합니다. 공개 설명과 함께, 주인만 알 만한 **숨긴 특징**을 적습니다.
+2. 주인이라고 생각하는 학생 B가 상세 화면에서 물건의 특징을 적어 **소유 신청**을 합니다.
+3. 관리자가 신청 내용과 숨긴 특징을 비교해 한 명을 **승인**합니다. 나머지 신청은 자동으로 거절되고, 물건은 **인계 대기**가 됩니다.
+4. 관리자가 물건을 전달한 뒤 **인계 완료**로 처리합니다. 주인이 나타나지 않는 물건은 **폐기**로 처리합니다.
+
+## 상태
+
+| 대상 | 상태 흐름 |
+|---|---|
+| 분실물 | `STORED`(보관 중) → `PENDING_HANDOVER`(인계 대기) → `HANDED_OVER`(인계 완료) / `STORED` → `DISPOSED`(폐기) |
+| 소유 신청 | `REQUESTED`(신청 중) → `APPROVED` / `REJECTED` / `CANCELED` |
+
+분실물은 지우지 않고 상태로만 관리합니다(기록 보존).
+
+## 사용 기술
+
+- 서버: Node.js, Express 5
+- DB: SQLite (better-sqlite3)
+- 인증: JWT (jsonwebtoken), 비밀번호는 bcryptjs 해시
+- 화면: Express가 제공하는 정적 HTML/CSS/바닐라 JS (`public/`)
+- 테스트: Jest + supertest (메모리 SQLite)
+
+## 폴더 구조
+
+```
+src/        서버 코드
+  app.js      라우트와 입력 검사
+  auth.js     회원가입·로그인·JWT 검사
+  items.js    분실물 업무 규칙
+  claims.js   소유 신청 업무 규칙 (승인 트랜잭션)
+  db.js       SQLite 연결과 테이블 정의
+public/     화면 (index.html, app.js, style.css)
+scripts/    DB 초기화, 시드
+tests/      자동화 테스트
+deploy/     systemd 서비스 파일, 업데이트 스크립트
+docs/       보고서, AI 활용 기록
+```
+
+## 설치와 실행
+
+Node.js 20 이상이 필요합니다.
+
+```bash
+npm ci                 # 의존성 설치
+cp .env.example .env   # 환경변수 파일 만들기 → 값 채우기
+npm run seed           # DB 초기화 + 예시 데이터
+npm start              # http://127.0.0.1:8000
+```
+
+## 환경변수 (.env)
+
+| 이름 | 설명 | 예시 |
+|---|---|---|
+| `PORT` | 서버 포트 | `8000` |
+| `HOST` | 받을 주소. 외부 접속을 받으려면 `0.0.0.0` | `127.0.0.1` |
+| `JWT_SECRET` | JWT 서명 비밀키, 32자 이상 | `openssl rand -hex 32` 결과 |
+| `TOKEN_EXPIRES_IN` | 로그인 유지 시간 | `2h` |
+| `DB_FILE` | SQLite 파일 경로 (비우면 `data/lost-and-found.db`) | |
+| `SEED_PASSWORD` | 시드 계정 공통 비밀번호, 8자 이상 | |
+
+`.env`는 저장소에 올리지 않습니다.
+
+## DB 초기화와 시드
+
+```bash
+npm run db:init   # 빈 DB로 초기화
+npm run seed      # 초기화 + 예시 데이터
+```
+
+시드 계정 (비밀번호는 `.env`의 `SEED_PASSWORD`)
+
+| 이메일 | 역할 |
+|---|---|
+| admin@campus.ac.kr | 관리자 |
+| kim@campus.ac.kr, lee@campus.ac.kr, park@campus.ac.kr | 학생 |
+
+관리자는 회원가입으로 만들 수 없고 시드로만 만들어집니다.
+
+## 테스트
+
+```bash
+npm test
+```
+
+테스트는 메모리 SQLite를 쓰므로 실제 DB에 영향을 주지 않습니다. 정상 흐름, 권한, 소유권, 상태, 입력 검사, 중복 요청, 승인 트랜잭션 롤백, 숨긴 특징 노출을 확인합니다.
+
+## API
+
+모든 실패 응답은 `{ "code": "...", "message": "..." }` 형식이고, 화면은 `message`를 그대로 보여 줍니다.
+서버 검사 순서는 **인증 → 권한 → 상태·조건 → 저장**입니다.
+
+| 메서드 | 경로 | 권한 | 주요 실패 |
+|---|---|---|---|
+| POST | /api/auth/signup | 누구나 | 400 입력 오류, 409 이메일 중복 |
+| POST | /api/auth/login | 누구나 | 401 |
+| GET | /api/me | 로그인 | 401 |
+| GET | /api/items?status= | 누구나 | 400 잘못된 상태 |
+| GET | /api/items/:id | 누구나 (숨긴 특징은 관리자·등록자만) | 404 |
+| POST | /api/items | 로그인 | 401, 400 |
+| GET | /api/my/items | 로그인 | 401 |
+| POST | /api/items/:id/claims | 로그인, 등록자 아님 | 403 본인 물건, 409 보관 중 아님·중복 신청 |
+| GET | /api/my/claims | 로그인 | 401 |
+| POST | /api/claims/:id/cancel | 신청자 본인 | 403, 409 신청 중 아님 |
+| GET | /api/admin/items/:id/claims | 관리자 | 403 |
+| POST | /api/admin/claims/:id/approve | 관리자 | 403, 409 상태 오류 |
+| POST | /api/admin/claims/:id/reject | 관리자 | 403, 409 상태 오류 |
+| POST | /api/admin/items/:id/handover | 관리자 | 403, 409 인계 대기 아님 |
+| POST | /api/admin/items/:id/dispose | 관리자 | 403, 409 보관 중 아님 |
+
+## JCloud 배포 (Ubuntu)
+
+1. **Node.js 설치**
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+   sudo apt-get install -y nodejs git
+   ```
+2. **코드 받기**
+   ```bash
+   cd ~ && git clone https://github.com/qkrzoo8/lost-and-found.git
+   cd lost-and-found && npm ci
+   ```
+3. **환경변수**: `cp .env.example .env` 후 편집. `HOST=0.0.0.0`, `PORT`는 JCloud에서 열어 둔 포트(예: 80 또는 8000), `JWT_SECRET`은 `openssl rand -hex 32` 결과.
+4. **DB 준비**: `npm run seed`
+5. **테스트로 확인**: `npm test`
+6. **서비스 등록** (`deploy/lost-and-found.service`의 `User`, `WorkingDirectory`를 계정에 맞게 고친 뒤)
+   ```bash
+   sudo cp deploy/lost-and-found.service /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now lost-and-found
+   curl http://127.0.0.1:8000/api/health
+   ```
+7. **외부 접속 확인**: 브라우저에서 `http://<JCloud 공인 IP>:<포트>/`. 안 열리면 JCloud 보안 그룹에서 포트를 열었는지 확인하세요.
+8. **코드 업데이트**: `bash deploy/update.sh`
+9. **로그 보기**: `journalctl -u lost-and-found -f`
+
+> 시드를 다시 실행하면 DB가 초기화됩니다. 시연 데이터를 지키려면 배포 후에는 `npm run seed`를 다시 실행하지 마세요.
