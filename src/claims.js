@@ -1,7 +1,8 @@
 // 소유 신청: 신청, 취소, 승인(트랜잭션), 거절
 const { ApiError } = require('./errors');
 
-function createClaims(db, items) {
+// notes: 알림 모듈 (없으면 알림을 만들지 않음)
+function createClaims(db, items, notes = { add() {} }) {
   function findRow(id) {
     const row = db.prepare('SELECT * FROM claims WHERE id = ?').get(id);
     if (!row) throw new ApiError(404, 'CLAIM_NOT_FOUND', '신청을 찾을 수 없습니다.');
@@ -17,8 +18,12 @@ function createClaims(db, items) {
     if (item.status !== 'STORED')
       throw new ApiError(409, 'ITEM_NOT_STORED', '보관 중인 분실물에만 소유 신청을 할 수 있습니다.');
     try {
-      const id = db.prepare('INSERT INTO claims (item_id, claimant_id, proof_text) VALUES (?, ?, ?)')
-        .run(itemId, user.id, proofText).lastInsertRowid;
+      const id = db.transaction(() => {
+        const newId = db.prepare('INSERT INTO claims (item_id, claimant_id, proof_text) VALUES (?, ?, ?)')
+          .run(itemId, user.id, proofText).lastInsertRowid;
+        notes.add(item.finder_id, 'CLAIM_NEW', `'${item.title}'에 소유 신청이 왔어요`, `${user.name}님이 신청했어요.`, `#/messages/${newId}`);
+        return newId;
+      })();
       return findRow(id);
     } catch (e) {
       // 규칙 3: UNIQUE(item_id, claimant_id) 위반 → 친절한 메시지로 바꿔서 응답
@@ -77,6 +82,8 @@ function createClaims(db, items) {
       if (failAt === 'after-approve') throw new Error('테스트용 강제 오류');
 
       // ② 같은 물건의 나머지 REQUESTED 신청 → REJECTED
+      const others = db.prepare("SELECT id, claimant_id FROM claims WHERE item_id = ? AND id <> ? AND status = 'REQUESTED'")
+        .all(claim.item_id, claimId);
       db.prepare(`UPDATE claims SET status = 'REJECTED', decided_at = datetime('now'), decided_by = ?
         WHERE item_id = ? AND id <> ? AND status = 'REQUESTED'`).run(admin.id, claim.item_id, claimId);
       if (failAt === 'after-reject-others') throw new Error('테스트용 강제 오류');
@@ -84,6 +91,13 @@ function createClaims(db, items) {
       // ③ 물건 → PENDING_HANDOVER
       db.prepare("UPDATE items SET status = 'PENDING_HANDOVER', updated_at = datetime('now') WHERE id = ?")
         .run(claim.item_id);
+
+      // ④ 알림도 같은 트랜잭션 안에서 (중간에 실패하면 알림도 남지 않음)
+      notes.add(claim.claimant_id, 'CLAIM_APPROVED', `'${item.title}' 소유 신청이 승인됐어요`,
+        '학생지원팀에서 물건을 받아 가세요.', `#/messages/${claimId}`);
+      for (const o of others)
+        notes.add(o.claimant_id, 'CLAIM_REJECTED', `'${item.title}' 소유 신청이 거절됐어요`,
+          '다른 신청이 주인으로 확인됐어요.', `#/items/${claim.item_id}`);
     });
     run(); // 안에서 오류가 나면 better-sqlite3 가 자동으로 ROLLBACK 한다
     return findRow(claimId);
@@ -91,11 +105,14 @@ function createClaims(db, items) {
 
   // 거절: 관리자만, REQUESTED 일 때만
   function reject(admin, claimId) {
-    findRow(claimId);
+    const claim = findRow(claimId);
     const result = db.prepare(`UPDATE claims SET status = 'REJECTED', decided_at = datetime('now'), decided_by = ?
       WHERE id = ? AND status = 'REQUESTED'`).run(admin.id, claimId);
     if (result.changes === 0)
       throw new ApiError(409, 'INVALID_CLAIM_STATUS', '신청 중(REQUESTED)인 신청만 거절할 수 있습니다.');
+    const item = items.findRow(claim.item_id);
+    notes.add(claim.claimant_id, 'CLAIM_REJECTED', `'${item.title}' 소유 신청이 거절됐어요`,
+      '적어 주신 특징이 맞지 않았어요.', `#/items/${claim.item_id}`);
     return findRow(claimId);
   }
 
