@@ -5,6 +5,7 @@ const { ApiError } = require('./errors');
 const { createAuth } = require('./auth');
 const { createItems, ITEM_STATUSES, CATEGORIES } = require('./items');
 const { createClaims } = require('./claims');
+const { createPhotos } = require('./photos');
 
 // 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
 function requireFields(body, rules) {
@@ -36,11 +37,15 @@ function idParam(req, name = 'id') {
 
 function createApp({ db, jwtSecret, tokenExpiresIn }) {
   const auth = createAuth(db, { secret: jwtSecret, expiresIn: tokenExpiresIn });
-  const items = createItems(db);
+  const photos = createPhotos(db);
+  const items = createItems(db, photos);
   const claims = createClaims(db, items);
 
   const app = express();
   app.disable('x-powered-by');
+  // 사진이 들어오는 두 경로만 큰 본문(3MB)을 허용하고, 나머지는 20KB로 제한
+  app.post('/api/items', express.json({ limit: '3mb' }));
+  app.put('/api/items/:id/photo', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '20kb' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
@@ -91,7 +96,20 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
       description: { label: '공개 설명', optional: true, max: 500 },
       secret_detail: { label: '숨긴 특징', max: 300 },
     });
-    res.status(201).json(items.create(req.user, input));
+    const photo = req.body.photo || null; // 사진은 선택
+    res.status(201).json(items.create(req.user, input, photo));
+  });
+
+  api.get('/items/:id/photo', (req, res) => {
+    const photo = photos.get(idParam(req));
+    res.set({ 'Content-Type': photo.mime, 'Cache-Control': 'no-cache', 'Last-Modified': new Date(`${photo.updated_at}Z`).toUTCString() });
+    res.send(photo.data);
+  });
+
+  api.put('/items/:id/photo', requireLogin, (req, res) => {
+    const id = idParam(req);
+    if (!req.body?.photo) throw new ApiError(400, 'INVALID_INPUT', '사진을 골라 주세요.');
+    res.json(items.setPhoto(req.user, id, req.body.photo));
   });
 
   // ---------- 소유 신청 ----------
@@ -125,6 +143,8 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     if (err instanceof ApiError) return res.status(err.status).json({ code: err.code, message: err.message });
+    if (err.type === 'entity.too.large')
+      return res.status(413).json({ code: 'TOO_LARGE', message: '보낸 데이터가 너무 큽니다. 사진 크기를 줄여 주세요.' });
     if (err.type === 'entity.parse.failed')
       return res.status(400).json({ code: 'INVALID_JSON', message: '요청 형식(JSON)이 올바르지 않습니다.' });
     console.error(err);
