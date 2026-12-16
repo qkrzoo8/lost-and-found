@@ -93,4 +93,4 @@ function migrate(db) {
   if (!columns.includes('found_lng')) db.exec('ALTER TABLE items ADD COLUMN found_lng REAL');
 }
 
-module.exports = { openDb };
+module.exports = { openDb, migrate };
