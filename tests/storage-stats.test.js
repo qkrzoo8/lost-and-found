@@ -44,7 +44,7 @@ describe('관리자 통계', () => {
     await t.createItem(finder, { category: '가방' });
     const c = (await t.claim(student, i1.id)).body;
     await t.api().post(`/api/admin/claims/${c.id}/approve`).set('Authorization', admin.auth);
-    await t.api().post(`/api/admin/items/${i1.id}/handover`).set('Authorization', admin.auth);
+    await t.handover(admin, i1.id);
     await t.api().post(`/api/admin/items/${i2.id}/dispose`).set('Authorization', admin.auth);
 
     const s = (await t.api().get('/api/admin/stats').set('Authorization', admin.auth)).body;

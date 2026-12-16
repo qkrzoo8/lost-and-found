@@ -67,7 +67,7 @@ describe('메시지', () => {
     const { t, admin, lee, item, claim, send } = await prepare();
     await t.api().post(`/api/admin/claims/${claim.id}/approve`).set('Authorization', admin.auth);
     expect((await send(lee, '언제 받으러 갈까요?')).status).toBe(201); // 승인 후 인계 전에는 가능
-    await t.api().post(`/api/admin/items/${item.id}/handover`).set('Authorization', admin.auth);
+    await t.handover(admin, item.id);
     expect((await send(lee, '잘 받았어요')).status).toBe(409);
   });
 

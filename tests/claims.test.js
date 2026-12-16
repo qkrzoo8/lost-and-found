@@ -29,7 +29,7 @@ describe('정상 흐름', () => {
     expect(t.itemRow(item.id).status).toBe('PENDING_HANDOVER');
 
     // 인계 완료
-    const handover = await t.api().post(`/api/admin/items/${item.id}/handover`).set('Authorization', admin.auth);
+    const handover = await t.handover(admin, item.id);
     expect(handover.status).toBe(200);
     expect(t.itemRow(item.id).status).toBe('HANDED_OVER');
     expect(t.itemRow(item.id).closed_by).toBe(admin.id);
@@ -107,7 +107,7 @@ describe('상태', () => {
     const { t, lee, park, admin, item } = await prepare();
     const claim = await t.claim(lee, item.id);
     await t.api().post(`/api/admin/claims/${claim.body.id}/approve`).set('Authorization', admin.auth);
-    await t.api().post(`/api/admin/items/${item.id}/handover`).set('Authorization', admin.auth);
+    await t.handover(admin, item.id);
 
     const res = await t.claim(park, item.id);
 
@@ -117,7 +117,7 @@ describe('상태', () => {
 
   test('보관 중인 물건은 인계 완료할 수 없다 (승인 먼저)', async () => {
     const { t, admin, item } = await prepare();
-    const res = await t.api().post(`/api/admin/items/${item.id}/handover`).set('Authorization', admin.auth);
+    const res = await t.handover(admin, item.id);
     expect(res.status).toBe(409);
     expect(t.itemRow(item.id).status).toBe('STORED');
   });

@@ -31,10 +31,17 @@ function setup() {
     return request(app).post(`/api/items/${itemId}/claims`).set('Authorization', claimant.auth).send({ proof_text });
   }
 
+  // 인계 완료: 코드를 따로 안 주면 DB에 저장된 승인 코드를 써서 보낸다
+  async function handover(admin, itemId, code) {
+    const row = db.prepare("SELECT handover_code FROM claims WHERE item_id = ? AND status = 'APPROVED'").get(itemId);
+    return request(app).post(`/api/admin/items/${itemId}/handover`).set('Authorization', admin.auth)
+      .send({ code: code ?? row?.handover_code ?? '000000' });
+  }
+
   const itemRow = (id) => db.prepare('SELECT * FROM items WHERE id = ?').get(id);
   const claimRow = (id) => db.prepare('SELECT * FROM claims WHERE id = ?').get(id);
 
-  return { db, app, api: () => request(app), user, createItem, claim, itemRow, claimRow };
+  return { db, app, api: () => request(app), user, createItem, claim, handover, itemRow, claimRow };
 }
 
 module.exports = { setup, PASSWORD };
