@@ -6,6 +6,7 @@ const { createAuth } = require('./auth');
 const { createItems, ITEM_STATUSES, CATEGORIES } = require('./items');
 const { createClaims } = require('./claims');
 const { createPhotos } = require('./photos');
+const { createMessages } = require('./messages');
 
 // 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
 function requireFields(body, rules) {
@@ -40,6 +41,7 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
   const photos = createPhotos(db);
   const items = createItems(db, photos);
   const claims = createClaims(db, items);
+  const messages = createMessages(db);
 
   const app = express();
   app.disable('x-powered-by');
@@ -121,6 +123,18 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
 
   api.get('/my/claims', requireLogin, (req, res) => res.json(claims.listMine(req.user)));
   api.get('/my/items', requireLogin, (req, res) => res.json(items.listMine(req.user)));
+
+  api.get('/items/:id/claims', requireLogin, (req, res) => res.json(claims.listForFinder(req.user, idParam(req))));
+
+  // ---------- 메시지 ----------
+  api.get('/messages', requireLogin, (req, res) => res.json(messages.rooms(req.user)));
+  api.get('/messages/unread', requireLogin, (req, res) => res.json({ count: messages.unreadCount(req.user) }));
+  api.get('/claims/:id/messages', requireLogin, (req, res) => res.json(messages.list(req.user, idParam(req))));
+  api.post('/claims/:id/messages', requireLogin, (req, res) => {
+    const claimId = idParam(req);
+    const { body } = requireFields(req.body, { body: { label: '메시지', max: 1000 } });
+    res.status(201).json(messages.send(req.user, claimId, body));
+  });
 
   api.post('/claims/:id/cancel', requireLogin, (req, res) => res.json(claims.cancel(req.user, idParam(req))));
 
