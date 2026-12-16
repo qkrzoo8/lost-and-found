@@ -48,6 +48,12 @@ addClaim.run(wallet, lee, '안에 영화표가 들어 있었어요.', 'REQUESTED
 addClaim.run(wallet, park, '검은 지갑 잃어버렸어요.', 'REQUESTED', null, null);
 addClaim.run(airpods, park, '고양이 스티커가 붙어 있어요.', 'APPROVED', "2026-12-13 10:00:00", admin);
 addClaim.run(airpods, kim, '흰색 에어팟이에요.', 'REJECTED', "2026-12-13 10:00:00", admin);
+// 승인된 에어팟 신청에는 인계 확인 코드가 있다 (박지호의 '내 신청' 화면에 보임)
+db.prepare("UPDATE claims SET handover_code = '482915' WHERE item_id = ? AND status = 'APPROVED'").run(airpods);
+// 허위 신청 신고 예시: 김민준이 지갑에 온 박지호의 신청을 신고 (특징 설명이 너무 막연함)
+const vagueClaim = db.prepare('SELECT id FROM claims WHERE item_id = ? AND claimant_id = ?').get(wallet, park).id;
+db.prepare('INSERT INTO claim_reports (claim_id, reporter_id, reason) VALUES (?, ?, ?)')
+  .run(vagueClaim, kim, '숨긴 특징을 하나도 말하지 못하고 "검은 지갑"이라고만 했어요.');
 
 // 습득 위치: 캠퍼스 안내도 건물 목록(public/places.json)의 좌표를 써서 장소 이름과 지도 핀이 맞게
 const PLACES = require('../public/places.json');
