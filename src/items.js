@@ -34,15 +34,26 @@ const SELECT_ITEM = `
          EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = i.id) AS has_photo
   FROM items i JOIN users u ON u.id = i.finder_id`;
 
+// 보관 기한: 주운 날부터 storageDays 일. 지나도 보관 중이면 '폐기 예정'으로 표시 (서버에서 계산)
+function keepUntil(foundAt, storageDays) {
+  const d = new Date(`${foundAt}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + storageDays);
+  return d.toISOString().slice(0, 10);
+}
+
 // 규칙 9: 숨긴 특징(secret_detail)은 관리자와 등록자 본인에게만 응답에 포함한다
-function toItemView(row, viewer) {
+function toItemView(row, viewer, storageDays) {
   const canSeeSecret = viewer && (viewer.role === 'ADMIN' || viewer.id === row.finder_id);
   const item = { ...row, has_photo: Boolean(row.has_photo) };
   if (!canSeeSecret) delete item.secret_detail;
+  item.keep_until = keepUntil(row.found_at, storageDays);
+  item.dispose_soon = row.status === 'STORED' && new Date().toISOString().slice(0, 10) > item.keep_until;
   return item;
 }
 
-function createItems(db, photos) {
+// storageDays: 보관 기한(일), onCreate: 등록 트랜잭션 안에서 부를 함수 (분실 신고 알림용)
+function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {}) {
+  const view = (row, viewer) => toItemView(row, viewer, storageDays);
   function findRow(id) {
     const row = db.prepare(`${SELECT_ITEM} WHERE i.id = ?`).get(id);
     if (!row) throw new ApiError(404, 'ITEM_NOT_FOUND', '분실물을 찾을 수 없습니다.');
@@ -62,11 +73,11 @@ function createItems(db, photos) {
       params.push(like, like, like);
     }
     const sql = `${SELECT_ITEM} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY i.id DESC`;
-    return db.prepare(sql).all(...params).map((row) => toItemView(row, viewer));
+    return db.prepare(sql).all(...params).map((row) => view(row, viewer));
   }
 
   function get(id, viewer) {
-    const item = toItemView(findRow(id), viewer);
+    const item = view(findRow(id), viewer);
     // 로그인한 사용자에게는 내 신청 상태도 알려 준다 (화면에서 신청 폼 대신 결과를 보여 주려고)
     if (viewer)
       item.my_claim = db.prepare('SELECT id, status FROM claims WHERE item_id = ? AND claimant_id = ?').get(id, viewer.id) || null;
@@ -82,6 +93,7 @@ function createItems(db, photos) {
           location?.lat ?? null, location?.lng ?? null)
         .lastInsertRowid;
       if (photoDataUrl) photos.save(newId, photoDataUrl);
+      onCreate(findRow(newId)); // 비슷한 분실 신고가 있으면 알림
       return newId;
     });
     return get(insert(), user);
@@ -89,7 +101,7 @@ function createItems(db, photos) {
 
   function listMine(user) {
     return db.prepare(`${SELECT_ITEM} WHERE i.finder_id = ? ORDER BY i.id DESC`).all(user.id)
-      .map((row) => toItemView(row, user));
+      .map((row) => view(row, user));
   }
 
   // 상태를 바꾸는 UPDATE 에 "WHERE status = 이전 상태"를 넣어서,
@@ -123,4 +135,4 @@ function createItems(db, photos) {
   return { list, get, create, listMine, handOver, dispose, findRow, setPhoto };
 }
 
-module.exports = { createItems, parseLocation, ITEM_STATUSES, CATEGORIES, CAMPUS };
+module.exports = { createItems, parseLocation, distanceKm, keepUntil, ITEM_STATUSES, CATEGORIES, CAMPUS };
