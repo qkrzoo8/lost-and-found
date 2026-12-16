@@ -1,0 +1,60 @@
+// SQLite 연결과 테이블 정의 (better-sqlite3: 동기 API라 코드가 단순하다)
+const Database = require('better-sqlite3');
+const fs = require('fs');
+const path = require('path');
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name          TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'STUDENT' CHECK (role IN ('STUDENT', 'ADMIN')),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS items (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  finder_id     INTEGER NOT NULL REFERENCES users(id),
+  title         TEXT NOT NULL,
+  category      TEXT NOT NULL,
+  found_place   TEXT NOT NULL,
+  found_at      TEXT NOT NULL,              -- 습득 날짜 (YYYY-MM-DD)
+  description   TEXT NOT NULL DEFAULT '',   -- 누구나 볼 수 있는 설명
+  secret_detail TEXT NOT NULL,              -- 주인 확인용 숨긴 특징 (관리자·등록자만)
+  status        TEXT NOT NULL DEFAULT 'STORED'
+                CHECK (status IN ('STORED', 'PENDING_HANDOVER', 'HANDED_OVER', 'DISPOSED')),
+  closed_at     TEXT,                       -- 인계 완료 또는 폐기 시각
+  closed_by     INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS claims (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  item_id     INTEGER NOT NULL REFERENCES items(id),
+  claimant_id INTEGER NOT NULL REFERENCES users(id),
+  proof_text  TEXT NOT NULL,                -- 신청자가 적은 특징 설명
+  status      TEXT NOT NULL DEFAULT 'REQUESTED'
+              CHECK (status IN ('REQUESTED', 'APPROVED', 'REJECTED', 'CANCELED')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  decided_at  TEXT,
+  decided_by  INTEGER REFERENCES users(id),
+  UNIQUE (item_id, claimant_id)             -- 같은 사람은 같은 물건에 한 번만 신청
+);
+
+CREATE INDEX IF NOT EXISTS idx_claims_item_status ON claims(item_id, status);
+CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
+`;
+
+// file이 ':memory:'이면 테스트용 메모리 DB
+function openDb(file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'lost-and-found.db')) {
+  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new Database(file);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON'); // 외래 키 검사 켜기 (SQLite는 기본이 꺼짐)
+  db.exec(SCHEMA);
+  return db;
+}
+
+module.exports = { openDb };
