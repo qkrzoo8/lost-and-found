@@ -6,18 +6,19 @@ const CATEGORIES = ['지갑', '전자기기', '카드·신분증', '가방', '�
 
 const SELECT_ITEM = `
   SELECT i.*, u.name AS finder_name,
-         (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status = 'REQUESTED') AS request_count
+         (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status = 'REQUESTED') AS request_count,
+         EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = i.id) AS has_photo
   FROM items i JOIN users u ON u.id = i.finder_id`;
 
 // 규칙 9: 숨긴 특징(secret_detail)은 관리자와 등록자 본인에게만 응답에 포함한다
 function toItemView(row, viewer) {
   const canSeeSecret = viewer && (viewer.role === 'ADMIN' || viewer.id === row.finder_id);
-  const item = { ...row };
+  const item = { ...row, has_photo: Boolean(row.has_photo) };
   if (!canSeeSecret) delete item.secret_detail;
   return item;
 }
 
-function createItems(db) {
+function createItems(db, photos) {
   function findRow(id) {
     const row = db.prepare(`${SELECT_ITEM} WHERE i.id = ?`).get(id);
     if (!row) throw new ApiError(404, 'ITEM_NOT_FOUND', '분실물을 찾을 수 없습니다.');
@@ -48,12 +49,17 @@ function createItems(db) {
     return item;
   }
 
-  function create(user, input) {
-    const id = db.prepare(`INSERT INTO items (finder_id, title, category, found_place, found_at, description, secret_detail)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(user.id, input.title, input.category, input.found_place, input.found_at, input.description, input.secret_detail)
-      .lastInsertRowid;
-    return get(id, user);
+  // 등록: 글과 사진을 한 트랜잭션으로 저장 (사진이 잘못되면 글도 저장되지 않음)
+  function create(user, input, photoDataUrl) {
+    const insert = db.transaction(() => {
+      const newId = db.prepare(`INSERT INTO items (finder_id, title, category, found_place, found_at, description, secret_detail)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`)
+        .run(user.id, input.title, input.category, input.found_place, input.found_at, input.description, input.secret_detail)
+        .lastInsertRowid;
+      if (photoDataUrl) photos.save(newId, photoDataUrl);
+      return newId;
+    });
+    return get(insert(), user);
   }
 
   function listMine(user) {
@@ -78,7 +84,18 @@ function createItems(db) {
   const dispose = (admin, id) =>
     closeItem(admin, id, 'STORED', 'DISPOSED', '보관 중인 물건만 폐기할 수 있습니다.');
 
-  return { list, get, create, listMine, handOver, dispose, findRow };
+  // 사진 바꾸기: 등록자 본인 또는 관리자, 보관 중·인계 대기일 때만
+  function setPhoto(user, id, photoDataUrl) {
+    const item = findRow(id);
+    if (user.role !== 'ADMIN' && user.id !== item.finder_id)
+      throw new ApiError(403, 'NOT_YOUR_ITEM', '등록자 본인만 사진을 바꿀 수 있습니다.');
+    if (item.status === 'HANDED_OVER' || item.status === 'DISPOSED')
+      throw new ApiError(409, 'ITEM_CLOSED', '인계 완료되거나 폐기된 물건은 사진을 바꿀 수 없습니다.');
+    photos.save(id, photoDataUrl);
+    return get(id, user);
+  }
+
+  return { list, get, create, listMine, handOver, dispose, findRow, setPhoto };
 }
 
 module.exports = { createItems, ITEM_STATUSES, CATEGORIES };
