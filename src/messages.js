@@ -5,7 +5,8 @@ const { ApiError } = require('./errors');
 const OPEN_CLAIM = ['REQUESTED', 'APPROVED'];
 const OPEN_ITEM = ['STORED', 'PENDING_HANDOVER'];
 
-function createMessages(db) {
+// notes: 알림 모듈 (상대에게 새 메시지 알림)
+function createMessages(db, notes = { add() {} }) {
   // 대화방 정보 = 신청 + 물건 (없으면 404)
   function findRoom(claimId) {
     const room = db.prepare(`SELECT c.id, c.status, c.claimant_id, i.id AS item_id, i.finder_id, i.status AS item_status
@@ -55,6 +56,9 @@ function createMessages(db) {
     if (!OPEN_ITEM.includes(room.item_status))
       throw new ApiError(409, 'ROOM_CLOSED', '인계 완료되거나 폐기된 물건의 대화는 끝났습니다.');
     const id = db.prepare('INSERT INTO messages (claim_id, sender_id, body) VALUES (?, ?, ?)').run(claimId, user.id, body).lastInsertRowid;
+    // 신청자·습득자 가운데 보낸 사람이 아닌 쪽에 알림 (같은 방 알림은 하나로 합쳐짐)
+    for (const to of new Set([room.claimant_id, room.finder_id]))
+      if (to !== user.id) notes.add(to, 'MESSAGE', `${user.name}님의 새 메시지`, body.slice(0, 80), `#/messages/${claimId}`);
     // 내가 보낸 메시지는 읽은 것으로
     db.prepare(`INSERT INTO message_reads (claim_id, user_id, last_read_id) VALUES (?, ?, ?)
       ON CONFLICT(claim_id, user_id) DO UPDATE SET last_read_id = excluded.last_read_id`).run(claimId, user.id, id);
