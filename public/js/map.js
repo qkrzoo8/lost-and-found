@@ -81,7 +81,11 @@ async function addPlaceLabels(gl) {
   });
   gl.addLayer({
     id: 'campus-places', type: 'symbol', source: 'campus-places', minzoom: 14,
-    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-width': 7, 'text-padding': 3, 'text-anchor': 'top', 'text-offset': [0, 0.9] },
+    // 자리가 없으면 위·왼쪽·오른쪽으로 옮겨서라도 이름이 보이게 (겹쳐서 숨는 건물 줄이기)
+    layout: {
+      'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 16, 12.5],
+      'text-max-width': 7, 'text-padding': 1, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8,
+    },
     paint: { 'text-color': '#344c4b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
   });
 }
