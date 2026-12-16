@@ -461,6 +461,12 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 /* 벡터 지도를 못 쓸 때만 쓰는 OSM 타일은 밝은 회색 톤으로 */
 .tiles-osm { filter: grayscale(1) sepia(.08) hue-rotate(180deg) brightness(1.12) contrast(.78); }
 
+/* 핀 근처 장소 이름 제안 */
+.place-hint:empty { display: none; }
+.place-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--sky-soft); font-size: 13.5px; }
+.place-hint span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.place-hint svg { width: 15px; height: 15px; flex: none; color: var(--forest-3); }
+
 /* ---------- 이용 안내 ---------- */
 .guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .guide-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 17px; }
