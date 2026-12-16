@@ -27,6 +27,10 @@ const ICON_PATHS = {
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/>',
   shirt: '<path d="M20.4 6.6 16 4a4 4 0 0 1-8 0L3.6 6.6l1.6 4 2.8-1V20h8V9.6l2.8 1z"/>',
   book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 19v3H6.5"/>',
+  map: '<path d="M14.1 5.1 9.9 3 3 6v15l6.9-3 4.2 2.1L21 18V3z"/><path d="M9.9 3v15M14.1 5.1v15"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+  send: '<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/>',
+  crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
 };
 
