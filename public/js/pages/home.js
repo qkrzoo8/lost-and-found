@@ -84,7 +84,7 @@ function glowIcon(status) {
 
 // 상태 비율 도넛 그래프 (SVG 원 둘레를 나눠 그림)
 function donut(items) {
-  const parts = [['STORED', '#364c84'], ['PENDING_HANDOVER', '#f0b85a'], ['HANDED_OVER', '#95b1ee'], ['DISPOSED', '#d9dbe3']];
+  const parts = [['STORED', '#22c55e'], ['PENDING_HANDOVER', '#f59e0b'], ['HANDED_OVER', '#3b82f6'], ['DISPOSED', '#d1d5db']];
   const total = items.length || 1;
   const R = 42; const C = 2 * Math.PI * R;
   let offset = 0;
@@ -99,8 +99,8 @@ function donut(items) {
     return `<li><span class="dot" style="background:${color}"></span>${ITEM_STATUS[s]}<b>${Math.round((n / total) * 100)}%</b></li>`;
   }).join('');
   return `<div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="상태 비율"><g transform="rotate(-90 60 60)">${arcs}</g>
-    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2a4a">${items.length}</text>
-    <text x="60" y="76" text-anchor="middle" font-size="10" fill="#6f7894">전체</text></svg><ul>${legend}</ul></div>`;
+    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="#1c2230">${items.length}</text>
+    <text x="60" y="76" text-anchor="middle" font-size="10" fill="#6b7280">전체</text></svg><ul>${legend}</ul></div>`;
 }
 
 function miniRow(it) {
