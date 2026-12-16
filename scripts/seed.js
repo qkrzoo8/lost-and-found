@@ -24,13 +24,13 @@ const addItem = db.prepare(`INSERT INTO items (finder_id, title, category, found
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 const wallet = addItem.run(kim, '검은색 반지갑', '지갑', '중앙도서관 3층 열람실', '2026-12-10',
   '검은색 가죽 반지갑, 안에 카드와 지폐가 조금 있어요.', '안쪽에 노란 포스트잇과 영화표 2장', 'STORED').lastInsertRowid;
-const airpods = addItem.run(lee, '에어팟 프로', '전자기기', '공학관 201호', '2026-12-12',
+const airpods = addItem.run(lee, '에어팟 프로', '전자기기', '공과대학 7호관 201호', '2026-12-12',
   '흰색 케이스와 이어폰 두 쪽이 다 있어요.', '뒷면에 고양이 스티커', 'PENDING_HANDOVER').lastInsertRowid;
-const umbrella = addItem.run(park, '물방울 무늬 접이식 우산', '기타', '학생회관 1층 입구', '2026-12-14',
+const umbrella = addItem.run(park, '물방울 무늬 접이식 우산', '기타', '제1학생회관 1층 입구', '2026-12-14',
   '흰 바탕에 파란 물방울 무늬, 접이식', '우산살 하나가 안쪽으로 휘어 있음', 'STORED').lastInsertRowid;
-const book = addItem.run(kim, '전공책 "Electricity and Magnetism"', '책·문구', '인문관 벤치', '2026-11-20',
+const book = addItem.run(kim, '전공책 "Electricity and Magnetism"', '책·문구', '인문대학 1호관 앞 벤치', '2026-11-20',
   '3개월 넘게 주인이 나타나지 않음', '첫 장에 연필로 이름 적힘', 'DISPOSED').lastInsertRowid;
-const card = addItem.run(lee, '청록색 학생증', '카드·신분증', '제2학생회관 식당', '2026-12-15',
+const card = addItem.run(lee, '청록색 학생증', '카드·신분증', '후생관 학생식당', '2026-12-15',
   '사진이 붙은 학생증입니다.', '뒷면에 버스 카드 스티커', 'STORED').lastInsertRowid;
 
 // 예시 사진 (scripts/seed-photos, 출처는 docs/photo-credits.md)
@@ -65,16 +65,16 @@ const addMessage = db.prepare('INSERT INTO messages (claim_id, sender_id, body, 
 addMessage.run(walletClaim, lee, '안녕하세요! 도서관 3층에서 잃어버린 지갑 같아요.', '2026-12-16 00:10:00');
 addMessage.run(walletClaim, kim, '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', '2026-12-16 00:14:00');
 addMessage.run(walletClaim, lee, '영화표 두 장이랑 노란 포스트잇이요.', '2026-12-16 00:15:00');
-addMessage.run(airpodsClaim, admin, '승인되었습니다. 학생회관 2층 학생지원팀에서 평일 9~18시에 받아 가세요.', '2026-12-13 01:05:00');
+addMessage.run(airpodsClaim, admin, '승인되었습니다. 학생지원팀 사무실에서 평일 9~18시에 받아 가세요.', '2026-12-13 01:05:00');
 addMessage.run(airpodsClaim, park, '감사합니다! 내일 오전에 갈게요.', '2026-12-13 01:20:00');
 
 // 보관 기한(기본 60일)이 지난 물건 하나: 화면에 '폐기 예정'으로 보인다
-const hoodie = addItem.run(kim, '회색 후드티', '의류', '체육관 탈의실', '2026-09-20',
+const hoodie = addItem.run(kim, '회색 후드티', '의류', '건지광장 벤치', '2026-09-20',
   '회색 무지 후드티, M 사이즈', '왼쪽 소매 안쪽에 이름 이니셜 K', 'STORED').lastInsertRowid;
 setLocation.run(35.8436, 127.1310, hoodie);
 
 // 인계 완료된 예시 하나 (반환율 통계용)
-const charger = addItem.run(lee, '노트북 충전기', '전자기기', '공대 7호관 강의실', '2026-11-12',
+const charger = addItem.run(lee, '노트북 충전기', '전자기기', '공과대학 1호관 강의실', '2026-11-12',
   '흰색 65W 충전기', '케이블에 파란 스티커', 'HANDED_OVER').lastInsertRowid;
 db.prepare("UPDATE items SET closed_at = '2026-11-14 06:00:00', closed_by = ? WHERE id = ?").run(admin, charger);
 setLocation.run(35.8462, 127.1345, charger);
@@ -86,14 +86,14 @@ db.prepare("UPDATE items SET created_at = found_at || ' 09:00:00', updated_at = 
 const addReport = db.prepare(`INSERT INTO lost_reports (owner_id, title, category, lost_place, lost_at, description, lost_lat, lost_lng)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 addReport.run(park, '반지갑', '지갑', '중앙도서관', '2026-12-09', '검은색 가죽, 카드 몇 장', 35.8476, 127.1318);
-addReport.run(lee, '접이식 우산', '기타', '학생회관 근처', '2026-12-13', '파란색이 섞인 작은 우산', null, null);
-addReport.run(kim, '무선 마우스', '전자기기', '공대 7호관', '2026-12-11', '회색 로지텍 마우스', null, null);
+addReport.run(lee, '접이식 우산', '기타', '제1학생회관 근처', '2026-12-13', '파란색이 섞인 작은 우산', null, null);
+addReport.run(kim, '무선 마우스', '전자기기', '공과대학 7호관', '2026-12-11', '회색 로지텍 마우스', null, null);
 
 // 알림 예시
 const addNote = db.prepare('INSERT INTO notifications (user_id, type, title, body, link, created_at) VALUES (?, ?, ?, ?, ?, ?)');
 addNote.run(kim, 'CLAIM_NEW', "'검은색 반지갑'에 소유 신청이 왔어요", '이서연님이 신청했어요.', `#/messages/${walletClaim}`, '2026-12-15 23:50:00');
 addNote.run(park, 'CLAIM_APPROVED', "'에어팟 프로' 소유 신청이 승인됐어요", '학생지원팀에서 물건을 받아 가세요.', `#/messages/${airpodsClaim}`, '2026-12-13 01:00:00');
-addNote.run(lee, 'MATCH', "'접이식 우산'과(와) 비슷한 물건이 등록됐어요", '물방울 무늬 접이식 우산 · 학생회관 1층 입구', `#/items/${umbrella}`, '2026-12-14 05:00:00');
+addNote.run(lee, 'MATCH', "'접이식 우산'과(와) 비슷한 물건이 등록됐어요", '물방울 무늬 접이식 우산 · 제1학생회관 1층 입구', `#/items/${umbrella}`, '2026-12-14 05:00:00');
 addNote.run(lee, 'MESSAGE', '김민준님의 새 메시지', '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', `#/messages/${walletClaim}`, '2026-12-16 00:14:00');
 
 console.log('시드 완료: admin@campus.ac.kr / kim, lee, park@campus.ac.kr (비밀번호는 SEED_PASSWORD)');
