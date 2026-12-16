@@ -461,6 +461,25 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 /* 벡터 지도를 못 쓸 때만 쓰는 OSM 타일은 밝은 회색 톤으로 */
 .tiles-osm { filter: grayscale(1) sepia(.08) hue-rotate(180deg) brightness(1.12) contrast(.78); }
 
+/* 인계 확인 코드 · 허위 신청 신고 */
+.handover-code { margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--sky-soft); border: 1px dashed var(--sky); display: grid; gap: 2px; }
+.handover-code small { color: var(--muted); font-size: 12px; }
+.handover-code b { font-size: 28px; letter-spacing: 6px; color: var(--forest); font-variant-numeric: tabular-nums; }
+.handover-code span { font-size: 12.5px; color: var(--muted); }
+.code-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.code-form .field { flex: 1; min-width: 200px; }
+.code-form input { letter-spacing: 4px; font-variant-numeric: tabular-nums; }
+.report-claim { grid-column: 1 / -1; margin-top: 8px; }
+.report-claim summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.report-claim summary svg { width: 14px; height: 14px; }
+.report-claim form { margin-top: 8px; display: grid; gap: 8px; }
+.row-card.flag { grid-template-columns: 1fr auto; padding: 14px 16px; }
+@media (max-width: 720px) { .row-card.flag { grid-template-columns: 1fr; } }
+.row-card.flag.done { opacity: .6; }
+.tag.t-OPEN { background: #fbe3dc; color: #b4512f; }
+.tag.t-CONFIRMED { background: #f3d2c8; color: #a1401f; }
+.tag.t-DISMISSED { background: var(--soft); color: var(--muted); }
+
 /* 핀 근처 장소 이름 제안 */
 .place-hint:empty { display: none; }
 .place-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--sky-soft); font-size: 13.5px; }
