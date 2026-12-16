@@ -24,11 +24,11 @@ const addItem = db.prepare(`INSERT INTO items (finder_id, title, category, found
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 const wallet = addItem.run(kim, '검은색 반지갑', '지갑', '중앙도서관 3층 열람실', '2026-12-10',
   '검은색 가죽 반지갑, 안에 카드와 지폐가 조금 있어요.', '안쪽에 노란 포스트잇과 영화표 2장', 'STORED').lastInsertRowid;
-const airpods = addItem.run(lee, '에어팟 프로', '전자기기', '공과대학 시계탑 앞 벤치', '2026-12-12',
+const airpods = addItem.run(lee, '에어팟 프로', '전자기기', '공과대학 7호관 201호', '2026-12-12',
   '흰색 케이스와 이어폰 두 쪽이 다 있어요.', '뒷면에 고양이 스티커', 'PENDING_HANDOVER').lastInsertRowid;
 const umbrella = addItem.run(park, '물방울 무늬 접이식 우산', '기타', '삼성문화회관 1층 입구', '2026-12-14',
   '흰 바탕에 파란 물방울 무늬, 접이식', '우산살 하나가 안쪽으로 휘어 있음', 'STORED').lastInsertRowid;
-const book = addItem.run(kim, '전공책 "Electricity and Magnetism"', '책·문구', '창조2관 앞 벤치', '2026-11-20',
+const book = addItem.run(kim, '전공책 "Electricity and Magnetism"', '책·문구', '자연과학대학 1호관 앞 벤치', '2026-11-20',
   '3개월 넘게 주인이 나타나지 않음', '첫 장에 연필로 이름 적힘', 'DISPOSED').lastInsertRowid;
 const card = addItem.run(lee, '청록색 학생증', '카드·신분증', '후생관 학생식당', '2026-12-15',
   '사진이 붙은 학생증입니다.', '뒷면에 버스 카드 스티커', 'STORED').lastInsertRowid;
@@ -49,13 +49,15 @@ addClaim.run(wallet, park, '검은 지갑 잃어버렸어요.', 'REQUESTED', nul
 addClaim.run(airpods, park, '고양이 스티커가 붙어 있어요.', 'APPROVED', "2026-12-13 10:00:00", admin);
 addClaim.run(airpods, kim, '흰색 에어팟이에요.', 'REJECTED', "2026-12-13 10:00:00", admin);
 
-// 습득 위치: OpenStreetMap 에 있는 각 장소의 좌표 (장소 이름과 지도 핀이 맞도록)
+// 습득 위치: 캠퍼스 안내도 건물 목록(public/places.json)의 좌표를 써서 장소 이름과 지도 핀이 맞게
+const PLACES = require('../public/places.json');
+const at = (name) => { const p = PLACES.find((x) => x.name === name); return [p.lat, p.lng]; };
 const setLocation = db.prepare('UPDATE items SET found_lat = ?, found_lng = ? WHERE id = ?');
-setLocation.run(35.84829, 127.13202, wallet);   // 중앙도서관
-setLocation.run(35.84623, 127.13224, airpods);  // 공과대학 시계탑
-setLocation.run(35.84322, 127.13007, umbrella); // 삼성문화회관
-setLocation.run(35.84716, 127.13575, book);     // 창조2관
-setLocation.run(35.84770, 127.13441, card);     // 후생관
+setLocation.run(...at('중앙도서관'), wallet);
+setLocation.run(...at('공과대학 7호관'), airpods);
+setLocation.run(...at('삼성문화회관'), umbrella);
+setLocation.run(...at('자연과학대학 1호관'), book);
+setLocation.run(...at('후생관'), card);
 
 // 예시 메시지: 지갑 신청(이서연 ↔ 김민준), 에어팟 신청(박지호 ↔ 관리자)
 const walletClaim = db.prepare('SELECT id FROM claims WHERE item_id = ? AND claimant_id = ?').get(wallet, lee).id;
@@ -69,15 +71,15 @@ addMessage.run(airpodsClaim, admin, '승인되었습니다. 학생지원팀 사�
 addMessage.run(airpodsClaim, park, '감사합니다! 내일 오전에 갈게요.', '2026-12-13 01:20:00');
 
 // 보관 기한(기본 60일)이 지난 물건 하나: 화면에 '폐기 예정'으로 보인다
-const hoodie = addItem.run(kim, '회색 후드티', '의류', '건지광장 벤치', '2026-09-20',
+const hoodie = addItem.run(kim, '회색 후드티', '의류', '건지광장 문회루 앞 벤치', '2026-09-20',
   '회색 무지 후드티, M 사이즈', '왼쪽 소매 안쪽에 이름 이니셜 K', 'STORED').lastInsertRowid;
-setLocation.run(35.84651, 127.12875, hoodie); // 건지광장
+setLocation.run(...at('건지광장 문회루'), hoodie);
 
 // 인계 완료된 예시 하나 (반환율 통계용)
-const charger = addItem.run(lee, '노트북 충전기', '전자기기', '창의관 1층 라운지', '2026-11-12',
+const charger = addItem.run(lee, '노트북 충전기', '전자기기', '공과대학 1호관 강의실', '2026-11-12',
   '흰색 65W 충전기', '케이블에 파란 스티커', 'HANDED_OVER').lastInsertRowid;
 db.prepare("UPDATE items SET closed_at = '2026-11-14 06:00:00', closed_by = ? WHERE id = ?").run(admin, charger);
-setLocation.run(35.84781, 127.13759, charger); // 창의관
+setLocation.run(...at('공과대학 1호관'), charger);
 
 // 등록 시각을 주운 날로 맞춘다 (관리자 통계의 월별 그래프가 자연스럽게)
 db.prepare("UPDATE items SET created_at = found_at || ' 09:00:00', updated_at = found_at || ' 09:00:00'").run();
@@ -85,9 +87,9 @@ db.prepare("UPDATE items SET created_at = found_at || ' 09:00:00', updated_at = 
 // 분실 신고 예시: 박지호는 반지갑을, 이서연은 우산을 찾고 있다 (둘 다 비슷한 물건이 이미 등록됨)
 const addReport = db.prepare(`INSERT INTO lost_reports (owner_id, title, category, lost_place, lost_at, description, lost_lat, lost_lng)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
-addReport.run(park, '반지갑', '지갑', '중앙도서관', '2026-12-09', '검은색 가죽, 카드 몇 장', 35.84829, 127.13202);
+addReport.run(park, '반지갑', '지갑', '중앙도서관', '2026-12-09', '검은색 가죽, 카드 몇 장', ...at('중앙도서관'));
 addReport.run(lee, '접이식 우산', '기타', '삼성문화회관 근처', '2026-12-13', '파란색이 섞인 작은 우산', null, null);
-addReport.run(kim, '무선 마우스', '전자기기', '공과대학 시계탑 근처', '2026-12-11', '회색 로지텍 마우스', null, null);
+addReport.run(kim, '무선 마우스', '전자기기', '공과대학 7호관', '2026-12-11', '회색 로지텍 마우스', null, null);
 
 // 알림 예시
 const addNote = db.prepare('INSERT INTO notifications (user_id, type, title, body, link, created_at) VALUES (?, ?, ?, ?, ?, ?)');
