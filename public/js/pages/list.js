@@ -14,7 +14,7 @@ async function listPage(params) {
   const items = await api('GET', `/items${query ? `?${query}` : ''}`);
 
   const chips = [['', '전체'], ...Object.entries(ITEM_STATUS)].map(([v, name]) =>
-    `<a href="${link({ status: v })}" class="${v === status ? 'on' : ''}">${v ? `<span class="dot bg-${v}"></span>` : ''}${name}</a>`).join('');
+    `<a href="${link({ status: v })}" class="${v === status ? 'on' : ''}">${v ? `<span class="dot t-${v}"></span>` : ''}${name}</a>`).join('');
 
   const user = session.user;
   app.innerHTML = `
@@ -40,8 +40,8 @@ async function listPage(params) {
 // 카드 하나: 상태별 파스텔 배경 + 사진 + 이름·장소·날짜
 function itemCard(it) {
   return `
-    <a class="item bg-${it.status}" href="#/items/${it.id}">
-      <div class="ph">${photoOf(it)}${tag(it.status, ITEM_STATUS)}</div>
+    <a class="item" href="#/items/${it.id}">
+      <div class="ph bg-${it.status}">${photoOf(it)}${tag(it.status, ITEM_STATUS)}</div>
       <div class="body">
         <strong>${esc(it.title)}</strong>
         <div class="meta">${icon('pin')}<span>${esc(it.found_place)}</span></div>
