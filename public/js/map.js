@@ -1,7 +1,8 @@
 // 지도 도우미 (Leaflet + OpenStreetMap). 중심은 전북대학교.
 const CAMPUS = { lat: 35.8468, lng: 127.1294, radiusKm: 3 };
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>';
+// OpenStreetMap 기본 타일: API 키 없이 쓸 수 있음 (출처 표기 필수)
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 function createMap(el, { zoom = 16, interactive = true } = {}) {
   const map = L.map(el, {
@@ -10,9 +11,9 @@ function createMap(el, { zoom = 16, interactive = true } = {}) {
     // 전북대에서 너무 멀리 끌고 가지 못하게
     maxBounds: L.latLng(CAMPUS.lat, CAMPUS.lng).toBounds(CAMPUS.radiusKm * 2600),
   });
-  L.tileLayer(TILE_URL, { attribution: TILE_ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(map);
+  L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map);
   // 허용 범위(3km)를 옅은 원으로 표시
-  if (interactive) L.circle([CAMPUS.lat, CAMPUS.lng], { radius: CAMPUS.radiusKm * 1000, color: '#23493a', weight: 1, fillOpacity: 0.03, dashArray: '4 6' }).addTo(map);
+  if (interactive) L.circle([CAMPUS.lat, CAMPUS.lng], { radius: CAMPUS.radiusKm * 1000, color: '#364c84', weight: 1, fillOpacity: 0.03, dashArray: '4 6' }).addTo(map);
   return map;
 }
 
