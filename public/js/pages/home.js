@@ -1,9 +1,10 @@
 // 첫 화면: 가운데 캠퍼스 지도(분실물 위치가 빛나는 점) + 둘레에 떠 있는 요약 카드
 async function homePage() {
   const user = session.user;
-  const [items, myClaims] = await Promise.all([
+  const [items, myClaims, rooms] = await Promise.all([
     api('GET', '/items'),
     user && user.role !== 'ADMIN' ? api('GET', '/my/claims') : Promise.resolve([]),
+    user ? api('GET', '/messages') : Promise.resolve([]),
   ]);
   setCrumb('홈');
   const count = (s) => items.filter((it) => it.status === s).length;
@@ -41,15 +42,16 @@ async function homePage() {
           ${usedCats.map((c) => `<button class="cat" data-cat="${c}">${icon(CATEGORY_ICON[c])}<span>${c.split('·')[0]}</span></button>`).join('')}
         </div>
         ${user && myClaims.length ? tracker(myClaims[0]) : ''}
+        ${user ? chatCard(rooms) : ''}
         <div class="card">
           <div class="card-head"><h3>인계 대기</h3><a class="link-s" href="#/list?status=PENDING_HANDOVER">전체 보기</a></div>
           <div class="mini-rows">${waiting.map(miniRow).join('') || '<p class="sub">인계를 기다리는 물건이 없어요.</p>'}</div>
         </div>
-        <a class="card promo" href="#/list">
+        ${user ? '' : `<a class="card promo" href="#/list">
           <h3>잃어버린 물건,<br>캠퍼스 안에서 찾아요</h3>
           <p>사진과 위치로 확인하고 소유 신청을 보내세요.</p>
           <span class="btn lime small">목록 보기</span>
-        </a>
+        </a>`}
       </div>
     </section>`;
 
@@ -84,7 +86,7 @@ function glowIcon(status) {
 
 // 상태 비율 도넛 그래프 (SVG 원 둘레를 나눠 그림)
 function donut(items) {
-  const parts = [['STORED', '#22c55e'], ['PENDING_HANDOVER', '#f59e0b'], ['HANDED_OVER', '#7ba7d6'], ['DISPOSED', '#d1d5db']];
+  const parts = [['STORED', '#8cbebf'], ['PENDING_HANDOVER', '#e5765c'], ['HANDED_OVER', '#344c4b'], ['DISPOSED', '#dfe0c3']];
   const total = items.length || 1;
   const R = 42; const C = 2 * Math.PI * R;
   let offset = 0;
@@ -99,8 +101,8 @@ function donut(items) {
     return `<li><span class="dot" style="background:${color}"></span>${ITEM_STATUS[s]}<b>${Math.round((n / total) * 100)}%</b></li>`;
   }).join('');
   return `<div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="상태 비율"><g transform="rotate(-90 60 60)">${arcs}</g>
-    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="#1c2230">${items.length}</text>
-    <text x="60" y="76" text-anchor="middle" font-size="10" fill="#6b7280">전체</text></svg><ul>${legend}</ul></div>`;
+    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="#26302f">${items.length}</text>
+    <text x="60" y="76" text-anchor="middle" font-size="10" fill="#7b8483">전체</text></svg><ul>${legend}</ul></div>`;
 }
 
 function miniRow(it) {
@@ -120,4 +122,22 @@ function tracker(c) {
       <div style="min-width:0;flex:1"><small>내 신청 진행</small><b class="one">${esc(c.item_title)}</b>
         ${ended ? `<div style="margin-top:6px">${tag(c.status, CLAIM_STATUS)}</div>` : `<ol class="steps">${dots}</ol>`}</div>
     </a>`;
+}
+
+// 메시지 카드: 최근 대화방 3개 (상대 이름, 물건, 마지막 메시지, 안 읽은 수)
+function chatCard(rooms) {
+  const unreadAll = rooms.reduce((sum, r) => sum + r.unread, 0);
+  const row = (r) => {
+    const other = r.relation === '내 신청' ? r.finder_name : r.claimant_name;
+    return `<a class="chat-row" href="#/messages/${r.claim_id}">
+      ${avatar(other, r.claim_id)}
+      <span class="txt"><b>${esc(other)} <small>· ${esc(r.item_title)}</small></b>
+        <span>${r.last_body ? esc(r.last_body) : '아직 메시지가 없어요'}</span></span>
+      <span class="meta">${r.last_at ? shortTime(r.last_at) : ''}${r.unread ? `<em>${r.unread}</em>` : ''}</span>
+    </a>`;
+  };
+  return `<div class="card">
+    <div class="card-head"><h3>메시지${unreadAll ? ` <span class="pill-n">${unreadAll}</span>` : ''}</h3><a class="link-s" href="#/messages">전체 보기</a></div>
+    <div class="chat-rows">${rooms.slice(0, 3).map(row).join('') || '<p class="sub">아직 대화가 없어요. 소유 신청을 하면 대화방이 생겨요.</p>'}</div>
+  </div>`;
 }
