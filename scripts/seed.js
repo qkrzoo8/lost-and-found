@@ -30,7 +30,7 @@ const umbrella = addItem.run(park, '물방울 무늬 접이식 우산', '기타'
   '흰 바탕에 파란 물방울 무늬, 접이식', '우산살 하나가 안쪽으로 휘어 있음', 'STORED').lastInsertRowid;
 const book = addItem.run(kim, '전공책 "Electricity and Magnetism"', '책·문구', '인문관 벤치', '2026-11-20',
   '3개월 넘게 주인이 나타나지 않음', '첫 장에 연필로 이름 적힘', 'DISPOSED').lastInsertRowid;
-const card = addItem.run(lee, '파란색 학생증', '카드·신분증', '제2학생회관 식당', '2026-12-15',
+const card = addItem.run(lee, '청록색 학생증', '카드·신분증', '제2학생회관 식당', '2026-12-15',
   '사진이 붙은 학생증입니다.', '뒷면에 버스 카드 스티커', 'STORED').lastInsertRowid;
 
 // 예시 사진 (scripts/seed-photos, 출처는 docs/photo-credits.md)
