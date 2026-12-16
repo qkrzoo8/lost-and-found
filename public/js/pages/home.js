@@ -101,8 +101,8 @@ function donut(items) {
     return `<li><span class="dot" style="background:${color}"></span>${ITEM_STATUS[s]}<b>${Math.round((n / total) * 100)}%</b></li>`;
   }).join('');
   return `<div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="상태 비율"><g transform="rotate(-90 60 60)">${arcs}</g>
-    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="#26302f">${items.length}</text>
-    <text x="60" y="76" text-anchor="middle" font-size="10" fill="#7b8483">전체</text></svg><ul>${legend}</ul></div>`;
+    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" class="donut-n">${items.length}</text>
+    <text x="60" y="76" text-anchor="middle" font-size="10" class="donut-l">전체</text></svg><ul>${legend}</ul></div>`;
 }
 
 function miniRow(it) {
