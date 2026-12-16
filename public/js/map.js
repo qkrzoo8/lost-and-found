@@ -11,12 +11,28 @@ const KO_NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get
 
 // 받아 온 지도 스타일을 서비스 톤에 맞게 손질
 function cleanStyle(style) {
-  style.layers = style.layers.filter((l) => !HIDE_LAYER.test(l.id) && !(l.paint && l.paint['line-dasharray']));
+  // 점선은 지우되, 큰 도로 테두리(실선인데 dasharray 가 [12,0] 으로 들어 있음)는 남긴다
+  style.layers = style.layers.filter((l) => !HIDE_LAYER.test(l.id) && !(l.paint && l.paint['line-dasharray'] && l.id !== 'highway_major_casing'));
+  // 색은 학교 캠퍼스 안내도 느낌으로: 연한 초록 녹지, 회색 도로, 흰 건물
+  const COLORS = {
+    background: ['background-color', '#eef0e6'],
+    park: ['fill-color', '#cfe2b6'],
+    landcover_wood: ['fill-color', '#bcd89e'],
+    water: ['fill-color', '#a9d3df'],
+    landuse_residential: ['fill-color', '#eceee5'],
+    building: ['fill-color', '#fbfbf6'],
+    highway_path: ['line-color', '#dfe2da'],
+    highway_minor: ['line-color', '#d3d6d0'],
+    highway_major_casing: ['line-color', '#b9bdb6'],
+    highway_major_inner: ['line-color', '#d9dcd6'],
+    highway_motorway_inner: ['line-color', '#d9dcd6'],
+    highway_motorway_casing: ['line-color', '#b9bdb6'],
+  };
   for (const l of style.layers) {
-    if (l.id === 'background') l.paint['background-color'] = '#f6f6f0';
-    if (l.id === 'water') l.paint['fill-color'] = '#d3e6e6';
-    if (l.id === 'park') l.paint['fill-color'] = '#e7e9d3';
-    if (l.id === 'building') l.paint['fill-color'] = '#ecebe1';
+    if (COLORS[l.id]) l.paint[COLORS[l.id][0]] = COLORS[l.id][1];
+    if (l.id === 'building') l.paint['fill-outline-color'] = '#c9ccc0';
+    if (l.id === 'landcover_wood') l.paint['fill-opacity'] = 1;
+    if (l.id === 'highway_major_casing') delete l.paint['line-dasharray'];
     // 이름은 한국어 우선
     const text = l.layout && l.layout['text-field'];
     if (text && !String(JSON.stringify(text)).includes('ref')) l.layout['text-field'] = KO_NAME;
@@ -27,6 +43,12 @@ function cleanStyle(style) {
       l.layout['text-size'] = 11;
     }
   }
+  // 잔디·논밭(연두)과 대학 부지(아주 연한 초록)를 건물 아래에 깐다 (원래 스타일에는 없음)
+  const under = style.layers.findIndex((l) => l.id === 'building');
+  style.layers.splice(under, 0,
+    { id: 'campus-ground', type: 'fill', source: 'openmaptiles', 'source-layer': 'landuse', filter: ['match', ['get', 'class'], ['university', 'college', 'school'], true, false], paint: { 'fill-color': '#e7ecdb' } },
+    { id: 'grass', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['grass', 'farmland', 'wood'], true, false], paint: { 'fill-color': '#c6dfa8' } },
+    { id: 'pitch', type: 'fill', source: 'openmaptiles', 'source-layer': 'landuse', filter: ['match', ['get', 'class'], ['pitch', 'stadium', 'playground'], true, false], paint: { 'fill-color': '#b7d99a' } });
   // 원래 지도의 가게·정류장 이름(POI)은 숨긴다: 건물 이름은 학교 안내도 목록으로 따로 그림
   style.layers = style.layers.filter((l) => l['source-layer'] !== 'poi');
   return style;
