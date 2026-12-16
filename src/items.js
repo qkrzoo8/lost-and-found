@@ -4,6 +4,30 @@ const { ApiError } = require('./errors');
 const ITEM_STATUSES = ['STORED', 'PENDING_HANDOVER', 'HANDED_OVER', 'DISPOSED'];
 const CATEGORIES = ['지갑', '전자기기', '카드·신분증', '가방', '열쇠', '의류', '책·문구', '기타'];
 
+// 지도 중심: 전북대학교. 습득 위치는 여기서 3km 안쪽만 받는다.
+const CAMPUS = { lat: 35.8468, lng: 127.1294, radiusKm: 3 };
+
+// 두 좌표 사이 거리(km) - 하버사인 공식
+function distanceKm(a, b) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// 위치 검사: 둘 다 없으면 null(선택 항목), 하나만 있거나 범위 밖이면 400
+function parseLocation(lat, lng) {
+  const empty = (v) => v === undefined || v === null || v === '';
+  if (empty(lat) && empty(lng)) return null;
+  const point = { lat: Number(lat), lng: Number(lng) };
+  if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng))
+    throw new ApiError(400, 'INVALID_LOCATION', '습득 위치 좌표가 올바르지 않습니다.');
+  if (distanceKm(CAMPUS, point) > CAMPUS.radiusKm)
+    throw new ApiError(400, 'LOCATION_OUT_OF_RANGE', `습득 위치는 전북대학교에서 ${CAMPUS.radiusKm}km 안쪽만 고를 수 있습니다.`);
+  return point;
+}
+
 const SELECT_ITEM = `
   SELECT i.*, u.name AS finder_name,
          (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status = 'REQUESTED') AS request_count,
@@ -50,11 +74,12 @@ function createItems(db, photos) {
   }
 
   // 등록: 글과 사진을 한 트랜잭션으로 저장 (사진이 잘못되면 글도 저장되지 않음)
-  function create(user, input, photoDataUrl) {
+  function create(user, input, photoDataUrl, location = null) {
     const insert = db.transaction(() => {
-      const newId = db.prepare(`INSERT INTO items (finder_id, title, category, found_place, found_at, description, secret_detail)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`)
-        .run(user.id, input.title, input.category, input.found_place, input.found_at, input.description, input.secret_detail)
+      const newId = db.prepare(`INSERT INTO items (finder_id, title, category, found_place, found_at, description, secret_detail, found_lat, found_lng)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(user.id, input.title, input.category, input.found_place, input.found_at, input.description, input.secret_detail,
+          location?.lat ?? null, location?.lng ?? null)
         .lastInsertRowid;
       if (photoDataUrl) photos.save(newId, photoDataUrl);
       return newId;
@@ -98,4 +123,4 @@ function createItems(db, photos) {
   return { list, get, create, listMine, handOver, dispose, findRow, setPhoto };
 }
 
-module.exports = { createItems, ITEM_STATUSES, CATEGORIES };
+module.exports = { createItems, parseLocation, ITEM_STATUSES, CATEGORIES, CAMPUS };
