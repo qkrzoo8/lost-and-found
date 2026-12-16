@@ -16,8 +16,14 @@ async function homePage() {
 
   app.innerHTML = `
     ${msgBox(takeFlash(), 'ok')}
-    <section class="home">
+    <section class="home" data-panels="${homePanels()}">
       <div class="home-map" id="home-map" aria-label="전북대학교 분실물 위치 지도"></div>
+
+      <div class="panel-ctl" role="group" aria-label="지도 위 카드 크기">
+        <button type="button" data-mode="full" title="카드 크게">${icon('expand')}<span>크게</span></button>
+        <button type="button" data-mode="compact" title="카드 작게">${icon('shrink')}<span>작게</span></button>
+        <button type="button" data-mode="hidden" title="카드 숨기기">${icon('eyeOff')}<span>숨기기</span></button>
+      </div>
 
       <div class="float left">
         <div class="card hello">
@@ -66,6 +72,23 @@ async function homePage() {
       .addTo(map),
   }));
   if (placed.length) map.fitBounds(L.latLngBounds(placed.map((it) => [it.found_lat, it.found_lng])).pad(0.6), { maxZoom: 17 });
+
+  // 카드 크기 버튼: 크게·작게·숨기기. 고른 값은 브라우저에 저장해 새로고침해도 유지
+  const home = document.querySelector('.home');
+  const syncCtl = () => document.querySelectorAll('.panel-ctl button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === home.dataset.panels));
+  });
+  syncCtl();
+  document.querySelectorAll('.panel-ctl button').forEach((b) => {
+    b.onclick = () => {
+      // 숨긴 상태에서 숨기기를 한 번 더 누르면 다시 보이기
+      const mode = b.dataset.mode === 'hidden' && home.dataset.panels === 'hidden' ? 'full' : b.dataset.mode;
+      home.dataset.panels = mode;
+      localStorage.setItem('homePanels', mode);
+      syncCtl();
+      setTimeout(() => map.invalidateSize(), 260);
+    };
+  });
 
   // 종류 버튼: 지도 점을 그 종류만 남기기
   document.querySelectorAll('.cat').forEach((btn) => {
@@ -140,4 +163,10 @@ function chatCard(rooms) {
     <div class="card-head"><h3>메시지${unreadAll ? ` <span class="pill-n">${unreadAll}</span>` : ''}</h3><a class="link-s" href="#/messages">전체 보기</a></div>
     <div class="chat-rows">${rooms.slice(0, 3).map(row).join('') || '<p class="sub">아직 대화가 없어요. 소유 신청을 하면 대화방이 생겨요.</p>'}</div>
   </div>`;
+}
+
+// 지도 위 카드 표시 방식 (full | compact | hidden)
+function homePanels() {
+  const v = localStorage.getItem('homePanels');
+  return ['full', 'compact', 'hidden'].includes(v) ? v : 'full';
 }
