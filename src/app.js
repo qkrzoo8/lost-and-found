@@ -1,0 +1,133 @@
+// Express 앱: 라우트 정의. 처리 순서는 인증 → 권한 → (서비스 안에서) 상태·조건 → 저장
+const express = require('express');
+const path = require('path');
+const { ApiError } = require('./errors');
+const { createAuth } = require('./auth');
+const { createItems, ITEM_STATUSES, CATEGORIES } = require('./items');
+const { createClaims } = require('./claims');
+
+// 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
+function requireFields(body, rules) {
+  const out = {};
+  for (const [key, rule] of Object.entries(rules)) {
+    const raw = body?.[key];
+    const value = typeof raw === 'string' ? raw.trim() : '';
+    if (raw !== undefined && typeof raw !== 'string')
+      throw new ApiError(400, 'INVALID_INPUT', `${rule.label}은(는) 문자열이어야 합니다.`);
+    if (!value && !rule.optional) throw new ApiError(400, 'INVALID_INPUT', `${rule.label}을(를) 입력하세요.`);
+    if (rule.min && value.length < rule.min)
+      throw new ApiError(400, 'INVALID_INPUT', `${rule.label}은(는) ${rule.min}자 이상이어야 합니다.`);
+    if (value.length > (rule.max || 200))
+      throw new ApiError(400, 'INVALID_INPUT', `${rule.label}은(는) ${rule.max || 200}자 이하여야 합니다.`);
+    if (value && rule.pattern && !rule.pattern.test(value))
+      throw new ApiError(400, 'INVALID_INPUT', `${rule.label} 형식이 올바르지 않습니다.`);
+    if (value && rule.oneOf && !rule.oneOf.includes(value))
+      throw new ApiError(400, 'INVALID_INPUT', `${rule.label}은(는) ${rule.oneOf.join(', ')} 중 하나여야 합니다.`);
+    out[key] = value;
+  }
+  return out;
+}
+
+function idParam(req, name = 'id') {
+  const id = Number(req.params[name]);
+  if (!Number.isInteger(id) || id <= 0) throw new ApiError(400, 'INVALID_ID', '잘못된 번호입니다.');
+  return id;
+}
+
+function createApp({ db, jwtSecret, tokenExpiresIn }) {
+  const auth = createAuth(db, { secret: jwtSecret, expiresIn: tokenExpiresIn });
+  const items = createItems(db);
+  const claims = createClaims(db, items);
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '20kb' }));
+  app.use(express.static(path.join(__dirname, '..', 'public')));
+
+  const api = express.Router();
+  const { requireLogin, optionalLogin, requireAdmin } = auth;
+
+  api.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+  // ---------- 인증 ----------
+  api.post('/auth/signup', (req, res) => {
+    const input = requireFields(req.body, {
+      email: { label: '이메일', max: 100, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+      password: { label: '비밀번호', min: 8, max: 72 },
+      name: { label: '이름', max: 30 },
+    });
+    input.email = input.email.toLowerCase();
+    res.status(201).json(auth.signup(input));
+  });
+
+  api.post('/auth/login', (req, res) => {
+    const input = requireFields(req.body, { email: { label: '이메일' }, password: { label: '비밀번호' } });
+    input.email = input.email.toLowerCase();
+    res.json(auth.login(input));
+  });
+
+  api.get('/me', requireLogin, (req, res) => res.json(req.user));
+
+  // ---------- 분실물 ----------
+  api.get('/items', optionalLogin, (req, res) => {
+    const status = req.query.status || '';
+    if (status && !ITEM_STATUSES.includes(status))
+      throw new ApiError(400, 'INVALID_STATUS', `상태는 ${ITEM_STATUSES.join(', ')} 중 하나여야 합니다.`);
+    res.json(items.list({ status }, req.user));
+  });
+
+  api.get('/items/:id', optionalLogin, (req, res) => res.json(items.get(idParam(req), req.user)));
+
+  api.post('/items', requireLogin, (req, res) => {
+    const input = requireFields(req.body, {
+      title: { label: '물건 이름', max: 60 },
+      category: { label: '종류', oneOf: CATEGORIES },
+      found_place: { label: '습득 장소', max: 100 },
+      found_at: { label: '습득 날짜', pattern: /^\d{4}-\d{2}-\d{2}$/ },
+      description: { label: '공개 설명', optional: true, max: 500 },
+      secret_detail: { label: '숨긴 특징', max: 300 },
+    });
+    res.status(201).json(items.create(req.user, input));
+  });
+
+  // ---------- 소유 신청 ----------
+  api.post('/items/:id/claims', requireLogin, (req, res) => {
+    const itemId = idParam(req);
+    const { proof_text } = requireFields(req.body, { proof_text: { label: '특징 설명', min: 5, max: 500 } });
+    res.status(201).json(claims.create(req.user, itemId, proof_text));
+  });
+
+  api.get('/my/claims', requireLogin, (req, res) => res.json(claims.listMine(req.user)));
+  api.get('/my/items', requireLogin, (req, res) => res.json(items.listMine(req.user)));
+
+  api.post('/claims/:id/cancel', requireLogin, (req, res) => res.json(claims.cancel(req.user, idParam(req))));
+
+  // ---------- 관리자 ----------
+  api.get('/admin/items/:id/claims', requireLogin, requireAdmin, (req, res) =>
+    res.json(claims.listForItem(idParam(req))));
+  api.post('/admin/claims/:id/approve', requireLogin, requireAdmin, (req, res) =>
+    res.json(claims.approve(req.user, idParam(req), { failAt: app.locals.failAt })));
+  api.post('/admin/claims/:id/reject', requireLogin, requireAdmin, (req, res) =>
+    res.json(claims.reject(req.user, idParam(req))));
+  api.post('/admin/items/:id/handover', requireLogin, requireAdmin, (req, res) =>
+    res.json(items.handOver(req.user, idParam(req))));
+  api.post('/admin/items/:id/dispose', requireLogin, requireAdmin, (req, res) =>
+    res.json(items.dispose(req.user, idParam(req))));
+
+  app.use('/api', api);
+  app.use('/api', (_req, _res, next) => next(new ApiError(404, 'NOT_FOUND', '없는 API입니다.')));
+
+  // 오류 처리: 모든 실패를 { code, message } 로 응답
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, _req, res, _next) => {
+    if (err instanceof ApiError) return res.status(err.status).json({ code: err.code, message: err.message });
+    if (err.type === 'entity.parse.failed')
+      return res.status(400).json({ code: 'INVALID_JSON', message: '요청 형식(JSON)이 올바르지 않습니다.' });
+    console.error(err);
+    res.status(500).json({ code: 'SERVER_ERROR', message: '서버 오류가 발생했습니다. 잠시 후 다시 시도하세요.' });
+  });
+
+  return app;
+}
+
+module.exports = { createApp };
