@@ -60,12 +60,13 @@ setLocation.run(35.8445, 127.1275, card);
 // 예시 메시지: 지갑 신청(이서연 ↔ 김민준), 에어팟 신청(박지호 ↔ 관리자)
 const walletClaim = db.prepare('SELECT id FROM claims WHERE item_id = ? AND claimant_id = ?').get(wallet, lee).id;
 const airpodsClaim = db.prepare('SELECT id FROM claims WHERE item_id = ? AND claimant_id = ?').get(airpods, park).id;
+// 시각은 UTC 로 저장 (화면에서 한국 시간으로 보여 줌)
 const addMessage = db.prepare('INSERT INTO messages (claim_id, sender_id, body, created_at) VALUES (?, ?, ?, ?)');
-addMessage.run(walletClaim, lee, '안녕하세요! 도서관 3층에서 잃어버린 지갑 같아요.', '2026-12-16 09:10:00');
-addMessage.run(walletClaim, kim, '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', '2026-12-16 09:14:00');
-addMessage.run(walletClaim, lee, '영화표 두 장이랑 노란 포스트잇이요.', '2026-12-16 09:15:00');
-addMessage.run(airpodsClaim, admin, '승인되었습니다. 학생회관 2층 학생지원팀에서 평일 9~18시에 받아 가세요.', '2026-12-13 10:05:00');
-addMessage.run(airpodsClaim, park, '감사합니다! 내일 오전에 갈게요.', '2026-12-13 10:20:00');
+addMessage.run(walletClaim, lee, '안녕하세요! 도서관 3층에서 잃어버린 지갑 같아요.', '2026-12-16 00:10:00');
+addMessage.run(walletClaim, kim, '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', '2026-12-16 00:14:00');
+addMessage.run(walletClaim, lee, '영화표 두 장이랑 노란 포스트잇이요.', '2026-12-16 00:15:00');
+addMessage.run(airpodsClaim, admin, '승인되었습니다. 학생회관 2층 학생지원팀에서 평일 9~18시에 받아 가세요.', '2026-12-13 01:05:00');
+addMessage.run(airpodsClaim, park, '감사합니다! 내일 오전에 갈게요.', '2026-12-13 01:20:00');
 
 console.log('시드 완료: admin@campus.ac.kr / kim, lee, park@campus.ac.kr (비밀번호는 SEED_PASSWORD)');
 
