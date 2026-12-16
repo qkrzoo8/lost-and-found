@@ -61,9 +61,11 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
   }
 
   // 목록: 상태·종류·검색어 조건을 골라서 WHERE 절을 만든다 (값은 모두 ? 자리로 넘겨 SQL 인젝션 방지)
-  function list({ status, category, q }, viewer) {
+  function list({ status, category, q, posted }, viewer) {
     const where = [];
     const params = [];
+    // 등록일(한국 시간 기준) 하나로 거르기: DB에는 UTC로 저장되므로 9시간을 더해서 날짜를 비교
+    if (posted) { where.push("date(i.created_at, '+9 hours') = ?"); params.push(posted); }
     if (status) { where.push('i.status = ?'); params.push(status); }
     if (category) { where.push('i.category = ?'); params.push(category); }
     if (q) {
@@ -132,7 +134,13 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
     return get(id, user);
   }
 
-  return { list, get, create, listMine, handOver, dispose, findRow, setPhoto };
+  // 달력: 한 달 동안 날짜별(한국 시간) 등록 수
+  function calendar(month) {
+    return db.prepare(`SELECT date(created_at, '+9 hours') AS date, COUNT(*) AS count FROM items
+      WHERE strftime('%Y-%m', created_at, '+9 hours') = ? GROUP BY date ORDER BY date`).all(month);
+  }
+
+  return { list, calendar, get, create, listMine, handOver, dispose, findRow, setPhoto };
 }
 
 module.exports = { createItems, parseLocation, distanceKm, keepUntil, ITEM_STATUSES, CATEGORIES, CAMPUS };
