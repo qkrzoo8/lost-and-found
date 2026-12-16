@@ -1,91 +1,109 @@
-// 분실물 상세: 사진, 정보, 소유 신청 폼(학생), 신청 목록과 처리 버튼(관리자)
+// 분실물 상세: 왼쪽 정보 패널 + 오른쪽 큰 사진(습득 위치 작은 지도), 아래에 신청·대화
 async function detailPage(id) {
   const user = session.user;
   const item = await api('GET', `/items/${id}`);
   const isAdmin = user?.role === 'ADMIN';
   const isFinder = !!user && user.id === item.finder_id;
-  const claims = isAdmin ? await api('GET', `/admin/items/${id}/claims`) : [];
+  // 습득자와 관리자는 신청 목록을 본다 (승인·거절 버튼은 관리자만)
+  const claims = isAdmin || isFinder ? await api('GET', `/items/${id}/claims`) : [];
+  const hasPlace = item.found_lat !== null && item.found_lat !== undefined;
+  setCrumb('<a href="#/">분실물 목록</a>', item.title);
 
   app.innerHTML = `
-    <div class="crumb"><a href="#/">${icon('back')} 분실물 목록</a> ${icon('chevron')} <b>${esc(item.title)}</b></div>
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
-    <div class="detail">
-      <div>
-        <div class="photo-lg bg-${item.status}">${photoOf(item)}</div>
-        ${isFinder || isAdmin ? photoChanger(item) : ''}
-      </div>
-      <div>
-        ${tag(item.status, ITEM_STATUS)}
-        <h1 style="margin-top:10px">${esc(item.title)}</h1>
-        <div class="facts">
-          ${fact('tag', '종류', item.category)}
-          ${fact('pin', '습득 장소', item.found_place)}
-          ${fact('calendar', '습득 날짜', item.found_at)}
-          ${fact('user', '등록자', item.finder_name)}
+    <section class="detail">
+      <div class="info">
+        <div class="bar"><a class="round" href="#/" aria-label="목록으로">${icon('back')}</a>${tag(item.status, ITEM_STATUS)}</div>
+        <div>
+          <h1>${esc(item.title)}</h1>
+          <div class="meta">${icon('pin')}<span>${esc(item.found_place)}</span></div>
         </div>
-        <p class="desc">${esc(item.description) || '<span class="sub">설명이 없습니다.</span>'}</p>
+        <div class="facts">
+          <div><small>종류</small><b>${esc(item.category)}</b></div>
+          <div><small>습득일</small><b>${esc(item.found_at.slice(5).replace('-', '.'))}</b></div>
+          <div><small>소유 신청</small><b>${item.request_count}건</b></div>
+        </div>
+        <p class="desc">${esc(item.description) || '등록자가 남긴 설명이 없어요.'}</p>
         ${item.secret_detail !== undefined
-          ? `<div class="secret"><b>${icon('lock')}숨긴 특징</b>${esc(item.secret_detail)}<div class="sub" style="font-size:12.5px">관리자와 등록자만 볼 수 있어요.</div></div>` : ''}
-        ${claimSection(item, user, isFinder)}
+          ? `<div class="secret"><b>${icon('lock')}숨긴 특징</b>${esc(item.secret_detail)}<div style="font-size:12px;opacity:.7">관리자와 등록자만 볼 수 있어요.</div></div>` : ''}
+        <div class="person">${avatar(item.finder_name, item.finder_id)}<div><small>주운 사람</small><b>${esc(item.finder_name)}</b></div></div>
+        <div class="cta">${ctaOf(item, user, isFinder)}</div>
       </div>
-    </div>
-    ${isAdmin ? adminSection(item, claims) : ''}`;
+      <div class="visual">
+        ${photoOf(item)}
+        ${hasPlace ? '<div class="mini-map" id="mini-map" aria-label="습득 위치 지도"></div>' : ''}
+        ${(isFinder || isAdmin) && !['HANDED_OVER', 'DISPOSED'].includes(item.status)
+          ? `<div class="photo-btn"><label class="btn small">${icon('camera')}${item.has_photo ? '사진 바꾸기' : '사진 올리기'}
+              <input type="file" id="photo-change" accept="image/jpeg,image/png,image/webp" hidden></label></div>` : ''}
+      </div>
+    </section>
+    ${claimForm(item, user, isFinder)}
+    ${isAdmin || isFinder ? claimList(item, claims, isAdmin) : ''}`;
 
-  const claimForm = document.getElementById('claim-form');
-  if (claimForm) claimForm.onsubmit = (e) => submit(e, () => api('POST', `/items/${id}/claims`, formData(claimForm)),
-    '소유 신청을 보냈습니다. 관리자가 확인한 뒤 결과를 알려 드립니다.');
+  if (hasPlace) {
+    const map = createMap(document.getElementById('mini-map'), { zoom: 17, interactive: false });
+    map.setView([item.found_lat, item.found_lng], 17);
+    L.marker([item.found_lat, item.found_lng], { icon: pinIcon(item.status) }).addTo(map);
+  }
+  const form = document.getElementById('claim-form');
+  if (form) form.onsubmit = (e) => submit(e, () => api('POST', `/items/${id}/claims`, formData(form)),
+    '소유 신청을 보냈습니다. 메시지로 습득자·관리자와 이야기할 수 있어요.');
   const photoInput = document.getElementById('photo-change');
   if (photoInput) photoInput.onchange = async () => {
     try {
-      const photo = await shrinkPhoto(photoInput.files[0]);
-      await api('PUT', `/items/${id}/photo`, { photo });
+      await api('PUT', `/items/${id}/photo`, { photo: await shrinkPhoto(photoInput.files[0]) });
       go(location.hash, '사진을 바꿨습니다.');
     } catch (err) { showError(err.message); }
   };
   bindActions();
 }
 
-const fact = (ic, label, value) =>
-  `<div class="fact"><span class="ic">${icon(ic)}</span><div><small>${label}</small>${esc(value)}</div></div>`;
-
-function photoChanger(item) {
-  if (item.status === 'HANDED_OVER' || item.status === 'DISPOSED') return '';
-  return `<label class="btn ghost small" style="margin-top:12px">${icon('camera')}${item.has_photo ? '사진 바꾸기' : '사진 올리기'}
-    <input type="file" id="photo-change" accept="image/jpeg,image/png,image/webp" hidden></label>`;
+// 왼쪽 패널 맨 아래: 지금 상태와 할 수 있는 일
+function ctaOf(item, user, isFinder) {
+  const state = { STORED: '주인을 기다리는 중', PENDING_HANDOVER: '주인 확인, 인계 준비 중', HANDED_OVER: '주인에게 돌아갔어요', DISPOSED: '보관 기간이 지나 폐기됐어요' }[item.status];
+  const left = `<div class="state">지금 상태<b>${state}</b></div>`;
+  if (!user) return `${left}<a class="btn lime" href="#/login">로그인하고 신청하기</a>`;
+  if (item.my_claim) return `${left}<a class="btn lime" href="#/messages/${item.my_claim.id}">${icon('chat')}메시지</a>`;
+  if (!isFinder && user.role !== 'ADMIN' && item.status === 'STORED') return `${left}<a class="btn lime" href="#claim" onclick="document.getElementById('claim-form').scrollIntoView({behavior:'smooth'});return false">내 물건이에요</a>`;
+  return left;
 }
 
-function claimSection(item, user, isFinder) {
-  if (!user) return `<div class="box"><h3>내 물건인가요?</h3><p class="sub"><a class="link" href="#/login">로그인</a>하면 소유 신청을 보낼 수 있어요.</p></div>`;
-  if (isFinder) return `<div class="box"><p class="sub" style="margin:0">내가 등록한 분실물입니다. 신청 확인과 인계는 관리자가 처리해요.</p></div>`;
-  if (item.my_claim) return `<div class="box"><div class="head" style="margin:0;align-items:center"><div><h3>소유 신청을 보냈어요</h3>
-      <p class="sub">결과는 내 신청에서 확인할 수 있어요.</p></div>${tag(item.my_claim.status, CLAIM_STATUS)}</div>
-      <a class="link" href="#/my">내 신청 보기 →</a></div>`;
-  if (user.role === 'ADMIN' || item.status !== 'STORED') return '';
+function claimForm(item, user, isFinder) {
+  if (!user || isFinder || user.role === 'ADMIN' || item.status !== 'STORED') return '';
+  if (item.my_claim) return `
+    <div class="panel" style="margin-top:18px"><div class="head" style="margin:0;align-items:center">
+      <div><h3>소유 신청을 보냈어요</h3><p class="sub">진행 상황은 내 신청에서, 궁금한 점은 메시지로 물어보세요.</p></div>
+      ${tag(item.my_claim.status, CLAIM_STATUS)}</div></div>`;
   return `
-    <form id="claim-form" class="box stack">
-      <div><h3>내 물건이에요</h3><p class="sub">공개 설명에 없는 특징(안에 든 것, 흠집, 스티커 등)을 적으면 확인이 빨라요.</p></div>
+    <form id="claim-form" class="panel stack" style="margin-top:18px">
+      <div><h3>내 물건이에요</h3><p class="sub">공개 설명에 없는 특징(안에 든 것, 흠집, 스티커 등)을 적으면 관리자가 확인하기 쉬워요.</p></div>
       <label class="field">물건의 특징<textarea name="proof_text" required minlength="5" maxlength="500" placeholder="예: 안쪽에 영화표 2장이 들어 있어요"></textarea></label>
       <div><button class="btn" type="submit">${icon('check')}소유 신청 보내기</button></div>
     </form>`;
 }
 
-function adminSection(item, claims) {
-  const handover = item.status === 'PENDING_HANDOVER'
+// 신청 목록: 습득자는 보기와 대화만, 관리자는 승인·거절·인계·폐기까지
+function claimList(item, claims, isAdmin) {
+  const handover = isAdmin && item.status === 'PENDING_HANDOVER'
     ? `<button class="btn" data-action="/admin/items/${item.id}/handover" data-done="인계 완료로 처리했습니다." data-confirm="주인에게 물건을 전달했나요?">${icon('check')}인계 완료 처리</button>` : '';
-  const dispose = item.status === 'STORED'
+  const dispose = isAdmin && item.status === 'STORED'
     ? `<button class="btn danger" data-action="/admin/items/${item.id}/dispose" data-done="폐기로 처리했습니다." data-confirm="이 물건을 폐기 처리할까요? 되돌릴 수 없습니다.">${icon('x')}폐기 처리</button>` : '';
   return `
-    <h2>${icon('shield')}소유 신청 <span class="n">${claims.length}건</span></h2>
+    <h2>소유 신청 <span class="n">${claims.length}건</span></h2>
+    ${!isAdmin ? '<p class="sub" style="margin:-6px 0 14px">승인과 거절은 학생지원팀(관리자)이 해요. 궁금한 점은 메시지로 물어볼 수 있어요.</p>' : ''}
     ${claims.length ? claims.map((c) => `
       <div class="claim">
         ${avatar(c.claimant_name, c.claimant_id)}
-        <div><b>${esc(c.claimant_name)}</b> <span class="sub" style="font-size:13px">${esc(c.claimant_email)}</span>
+        <div><b>${esc(c.claimant_name)}</b> ${c.claimant_email ? `<span class="sub" style="font-size:13px">${esc(c.claimant_email)}</span>` : ''}
           <p>${esc(c.proof_text)}</p>
           <div class="sub" style="font-size:12.5px;margin-top:6px">${esc(c.created_at)} 신청${c.decided_at ? ` · ${esc(c.decided_at)} 처리` : ''}</div></div>
         ${tag(c.status, CLAIM_STATUS)}
-        ${c.status === 'REQUESTED' && item.status === 'STORED' ? `<div class="actions">
-          <button class="btn small" data-action="/admin/claims/${c.id}/approve" data-done="승인했습니다. 나머지 신청은 자동으로 거절되었습니다." data-confirm="${esc(c.claimant_name)} 님의 신청을 승인할까요? 나머지 신청은 거절됩니다.">${icon('check')}승인</button>
-          <button class="btn small danger" data-action="/admin/claims/${c.id}/reject" data-done="거절했습니다.">${icon('x')}거절</button></div>` : ''}
+        <div class="actions">
+          <a class="btn small ghost" href="#/messages/${c.id}">${icon('chat')}대화</a>
+          ${isAdmin && c.status === 'REQUESTED' && item.status === 'STORED' ? `
+            <button class="btn small" data-action="/admin/claims/${c.id}/approve" data-done="승인했습니다. 나머지 신청은 자동으로 거절되었습니다." data-confirm="${esc(c.claimant_name)} 님의 신청을 승인할까요? 나머지 신청은 거절됩니다.">${icon('check')}승인</button>
+            <button class="btn small danger" data-action="/admin/claims/${c.id}/reject" data-done="거절했습니다.">${icon('x')}거절</button>` : ''}
+        </div>
       </div>`).join('') : emptyBox('inbox', '아직 신청이 없습니다.')}
     ${handover || dispose ? `<div class="actions" style="margin-top:16px">${handover}${dispose}</div>` : ''}`;
 }
