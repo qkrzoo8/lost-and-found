@@ -50,6 +50,8 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
   app.put('/api/items/:id/photo', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '20kb' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
+  // 지도 라이브러리(Leaflet)는 외부 CDN 대신 설치된 파일을 직접 제공
+  app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
 
   const api = express.Router();
   const { requireLogin, optionalLogin, requireAdmin } = auth;
