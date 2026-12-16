@@ -13,7 +13,7 @@ async function detailPage(id) {
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
     <section class="detail">
       <div class="info">
-        <div class="bar"><a class="round" href="#/list" aria-label="목록으로">${icon('back')}</a>${tag(item.status, ITEM_STATUS)}</div>
+        <div class="bar"><a class="round" href="#/list" aria-label="목록으로">${icon('back')}</a>${tag(item.status, ITEM_STATUS)}${dueTag(item)}</div>
         <div>
           <h1>${esc(item.title)}</h1>
           <div class="meta">${icon('pin')}<span>${esc(item.found_place)}</span></div>
@@ -22,6 +22,7 @@ async function detailPage(id) {
           <div><small>종류</small><b>${esc(item.category)}</b></div>
           <div><small>습득일</small><b>${esc(item.found_at.slice(5).replace('-', '.'))}</b></div>
           <div><small>소유 신청</small><b>${item.request_count}건</b></div>
+          <div><small>보관 기한</small><b>${esc(item.keep_until.slice(5).replace('-', '.'))}</b></div>
         </div>
         <p class="desc">${esc(item.description) || '등록자가 남긴 설명이 없어요.'}</p>
         ${item.secret_detail !== undefined
