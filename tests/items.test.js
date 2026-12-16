@@ -83,3 +83,36 @@ describe('상세 화면의 내 신청 상태', () => {
     expect(asPark.body.my_claim).toBeNull();
   });
 });
+
+describe('검색과 종류 필터', () => {
+  async function prepareItems() {
+    const t = setup();
+    const kim = await t.user('kim');
+    await t.createItem(kim, { title: '검은색 지갑', category: '지갑', found_place: '중앙도서관' });
+    await t.createItem(kim, { title: '에어팟', category: '전자기기', found_place: '공학관 201호', secret_detail: '고양이 스티커' });
+    await t.createItem(kim, { title: '100% 면 목도리', category: '의류', found_place: '학생회관' });
+    return t;
+  }
+
+  test('검색어는 이름·장소·설명에서 찾는다', async () => {
+    const t = await prepareItems();
+    expect((await t.api().get('/api/items').query({ q: '공학관' })).body.map((i) => i.title)).toEqual(['에어팟']);
+    expect((await t.api().get('/api/items').query({ q: '목도리' })).body).toHaveLength(1);
+  });
+
+  test('숨긴 특징으로는 검색되지 않는다', async () => {
+    const t = await prepareItems();
+    expect((await t.api().get('/api/items').query({ q: '고양이' })).body).toHaveLength(0);
+  });
+
+  test('% 같은 특수문자는 글자 그대로 찾는다', async () => {
+    const t = await prepareItems();
+    expect((await t.api().get('/api/items').query({ q: '%' })).body.map((i) => i.title)).toEqual(['100% 면 목도리']);
+  });
+
+  test('종류 필터와 잘못된 종류', async () => {
+    const t = await prepareItems();
+    expect((await t.api().get('/api/items').query({ category: '전자기기' })).body).toHaveLength(1);
+    expect((await t.api().get('/api/items').query({ category: '자동차' })).status).toBe(400);
+  });
+});
