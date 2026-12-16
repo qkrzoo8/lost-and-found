@@ -15,6 +15,7 @@ async function route() {
     else if (path === '/new') newItemPage();
     else if (path === '/my') await myPage();
     else if (path === '/admin') await adminPage();
+    else if (path === '/guide') guidePage();
     else if (path === '/login') authPage('login');
     else if (path === '/signup') authPage('signup');
     else await homePage(); // '/' 와 예전 주소 '/map' 은 첫 화면
