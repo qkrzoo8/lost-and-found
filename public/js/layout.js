@@ -4,8 +4,8 @@ let unread = 0; // 안 읽은 메시지 수
 function menuItems() {
   const user = session.user;
   const items = [
-    { href: '#/', icon: 'grid', label: '목록' },
-    { href: '#/map', icon: 'map', label: '지도' },
+    { href: '#/', icon: 'map', label: '홈' },
+    { href: '#/list', icon: 'grid', label: '목록' },
   ];
   if (user) {
     items.push({ href: '#/new', icon: 'plus', label: '등록' });
@@ -21,7 +21,8 @@ function menuItems() {
 function currentMenu() {
   const path = (location.hash.slice(1) || '/').split('?')[0];
   const first = `#/${path.split('/')[1] || ''}`;
-  if (first === '#/items') return '#/';
+  if (first === '#/items') return '#/list';
+  if (first === '#/map') return '#/';
   if (first === '#/signup') return '#/login';
   return first;
 }
