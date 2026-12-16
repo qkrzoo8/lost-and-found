@@ -40,6 +40,14 @@ function createClaims(db, items) {
       FROM claims c JOIN users u ON u.id = c.claimant_id WHERE c.item_id = ? ORDER BY c.id`).all(itemId);
   }
 
+  // 습득자도 자기 물건에 온 신청은 볼 수 있다 (메시지를 주고받으려고). 승인·거절은 여전히 관리자만.
+  function listForFinder(user, itemId) {
+    const item = items.findRow(itemId);
+    if (user.role !== 'ADMIN' && user.id !== item.finder_id)
+      throw new ApiError(403, 'NOT_YOUR_ITEM', '등록자 본인과 관리자만 신청 목록을 볼 수 있습니다.');
+    return listForItem(itemId).map(({ claimant_email, ...c }) => (user.role === 'ADMIN' ? { ...c, claimant_email } : c));
+  }
+
   // 규칙 5: 취소는 신청자 본인만, REQUESTED 일 때만
   function cancel(user, claimId) {
     const claim = findRow(claimId);
@@ -91,7 +99,7 @@ function createClaims(db, items) {
     return findRow(claimId);
   }
 
-  return { create, listMine, listForItem, cancel, approve, reject };
+  return { create, listMine, listForItem, listForFinder, cancel, approve, reject };
 }
 
 module.exports = { createClaims };
