@@ -58,6 +58,14 @@ function pageHead(crumb, title, sub = '', right = '') {
   return `<div class="head"><div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right}</div>`;
 }
 
+// 등록 시각(UTC 저장)을 한국 시간 '2026.12.16 09:00' 으로
+function postedAt(text) {
+  const d = new Date(`${text.replace(' ', 'T')}Z`);
+  const p = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  const v = (t) => p.find((x) => x.type === t).value;
+  return `${v('year')}.${v('month')}.${v('day')} ${v('hour')}:${v('minute')}`;
+}
+
 // 날짜·시간을 짧게: 오늘이면 시:분, 아니면 월.일
 function shortTime(text) {
   if (!text) return '';
