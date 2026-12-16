@@ -421,8 +421,7 @@ label.field .hint { font-weight: 400; color: var(--muted); }
   .hello { grid-template-columns: 1fr 110px; }
 }
 
-/* 지도 톤: Esri 회색 지도는 살짝 따뜻하게, OSM 대체 지도는 밝은 회색으로 */
-.tiles-light { filter: sepia(.12) brightness(1.03); }
+/* 벡터 지도를 못 쓸 때만 쓰는 OSM 타일은 밝은 회색 톤으로 */
 .tiles-osm { filter: grayscale(1) sepia(.08) hue-rotate(180deg) brightness(1.12) contrast(.78); }
 
 /* ---------- 이용 안내 ---------- */
