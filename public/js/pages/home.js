@@ -1,0 +1,123 @@
+// 첫 화면: 가운데 캠퍼스 지도(분실물 위치가 빛나는 점) + 둘레에 떠 있는 요약 카드
+async function homePage() {
+  const user = session.user;
+  const [items, myClaims] = await Promise.all([
+    api('GET', '/items'),
+    user && user.role !== 'ADMIN' ? api('GET', '/my/claims') : Promise.resolve([]),
+  ]);
+  setCrumb('홈');
+  const count = (s) => items.filter((it) => it.status === s).length;
+  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+  const thisWeek = items.filter((it) => new Date(`${it.created_at.replace(' ', 'T')}Z`).getTime() > weekAgo).length;
+  const recent = items.slice(0, 3);
+  const waiting = items.filter((it) => it.status === 'PENDING_HANDOVER').slice(0, 3);
+  const usedCats = CATEGORIES.filter((c) => items.some((it) => it.category === c));
+
+  app.innerHTML = `
+    ${msgBox(takeFlash(), 'ok')}
+    <section class="home">
+      <div class="home-map" id="home-map" aria-label="전북대학교 분실물 위치 지도"></div>
+
+      <div class="float left">
+        <div class="card hello">
+          <div><small>보관 중인 분실물</small>
+            <div class="big">${count('STORED')}<span class="up">${icon('sparkle')}이번 주 ${thisWeek}건 등록</span></div>
+            ${user ? `<a class="btn" href="#/new">${icon('plus')}주운 물건 등록</a>` : `<a class="btn" href="#/login">${icon('login')}로그인</a>`}</div>
+          <img src="/img/campus.svg" alt="">
+        </div>
+        <div class="card">
+          <h3>분실물 상태</h3>
+          ${donut(items)}
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>최근 등록</h3><a class="link-s" href="#/list">전체 보기</a></div>
+          <div class="mini-rows">${recent.map(miniRow).join('') || '<p class="sub">아직 등록된 분실물이 없어요.</p>'}</div>
+        </div>
+      </div>
+
+      <div class="float right">
+        <div class="card cats">
+          <button class="cat on" data-cat="">${icon('grid')}<span>전체</span></button>
+          ${usedCats.map((c) => `<button class="cat" data-cat="${c}">${icon(CATEGORY_ICON[c])}<span>${c.split('·')[0]}</span></button>`).join('')}
+        </div>
+        ${user && myClaims.length ? tracker(myClaims[0]) : ''}
+        <div class="card">
+          <div class="card-head"><h3>인계 대기</h3><a class="link-s" href="#/list?status=PENDING_HANDOVER">전체 보기</a></div>
+          <div class="mini-rows">${waiting.map(miniRow).join('') || '<p class="sub">인계를 기다리는 물건이 없어요.</p>'}</div>
+        </div>
+        <a class="card promo" href="#/list">
+          <h3>잃어버린 물건,<br>캠퍼스 안에서 찾아요</h3>
+          <p>사진과 위치로 확인하고 소유 신청을 보내세요.</p>
+          <span class="btn lime small">목록 보기</span>
+        </a>
+      </div>
+    </section>`;
+
+  // 지도: 위치가 있는 물건마다 빛나는 점. 누르면 사진 카드가 뜬다.
+  const map = createMap(document.getElementById('home-map'), { zoom: 16 });
+  const placed = items.filter((it) => it.found_lat !== null);
+  const markers = placed.map((it) => ({
+    it,
+    marker: L.marker([it.found_lat, it.found_lng], { icon: glowIcon(it.status) })
+      .bindPopup(`<a class="pop" href="#/items/${it.id}"><span class="thumb">${photoOf(it)}</span>
+        <span><b>${esc(it.title)}</b><br><span class="sub" style="font-size:12.5px">${esc(it.found_place)}</span><br>${tag(it.status, ITEM_STATUS)}</span></a>`)
+      .addTo(map),
+  }));
+  if (placed.length) map.fitBounds(L.latLngBounds(placed.map((it) => [it.found_lat, it.found_lng])).pad(0.6), { maxZoom: 17 });
+
+  // 종류 버튼: 지도 점을 그 종류만 남기기
+  document.querySelectorAll('.cat').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('.cat').forEach((b) => b.classList.toggle('on', b === btn));
+      for (const { it, marker } of markers) {
+        const show = !btn.dataset.cat || it.category === btn.dataset.cat;
+        if (show) marker.addTo(map); else marker.remove();
+      }
+    };
+  });
+}
+
+// 빛나는 점 모양 지도 표시 (상태별 색)
+function glowIcon(status) {
+  return L.divIcon({ className: `glow g-${status}`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -14], html: '<span></span>' });
+}
+
+// 상태 비율 도넛 그래프 (SVG 원 둘레를 나눠 그림)
+function donut(items) {
+  const parts = [['STORED', '#364c84'], ['PENDING_HANDOVER', '#f0b85a'], ['HANDED_OVER', '#95b1ee'], ['DISPOSED', '#d9dbe3']];
+  const total = items.length || 1;
+  const R = 42; const C = 2 * Math.PI * R;
+  let offset = 0;
+  const arcs = parts.map(([s, color]) => {
+    const len = (items.filter((it) => it.status === s).length / total) * C;
+    const arc = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-offset}"/>`;
+    offset += len;
+    return arc;
+  }).join('');
+  const legend = parts.map(([s, color]) => {
+    const n = items.filter((it) => it.status === s).length;
+    return `<li><span class="dot" style="background:${color}"></span>${ITEM_STATUS[s]}<b>${Math.round((n / total) * 100)}%</b></li>`;
+  }).join('');
+  return `<div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="상태 비율"><g transform="rotate(-90 60 60)">${arcs}</g>
+    <text x="60" y="58" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2a4a">${items.length}</text>
+    <text x="60" y="76" text-anchor="middle" font-size="10" fill="#6f7894">전체</text></svg><ul>${legend}</ul></div>`;
+}
+
+function miniRow(it) {
+  return `<a class="mini" href="#/items/${it.id}"><span class="thumb">${photoOf(it)}</span>
+    <span class="txt"><b>${esc(it.title)}</b><span>${esc(it.found_place)}</span></span>${tag(it.status, ITEM_STATUS)}</a>`;
+}
+
+// 내 신청 진행 단계: 신청 → 승인 → 인계 완료
+function tracker(c) {
+  const step = c.status === 'REQUESTED' ? 1 : c.status === 'APPROVED' ? (c.item_status === 'HANDED_OVER' ? 3 : 2) : 0;
+  const ended = step === 0;
+  const dots = ['신청', '승인', '인계 완료'].map((name, i) =>
+    `<li class="${i < step ? 'done' : ''} ${i === step - 1 ? 'now' : ''}"><span></span>${name}</li>`).join('');
+  return `
+    <a class="card track" href="#/messages/${c.id}">
+      <span class="ic">${icon('box')}</span>
+      <div style="min-width:0;flex:1"><small>내 신청 진행</small><b class="one">${esc(c.item_title)}</b>
+        ${ended ? `<div style="margin-top:6px">${tag(c.status, CLAIM_STATUS)}</div>` : `<ol class="steps">${dots}</ol>`}</div>
+    </a>`;
+}
