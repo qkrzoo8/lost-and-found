@@ -7,6 +7,14 @@ const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap<
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const HIDE_LAYER = /path|dashline|boundary|aeroway/;
+// 이름을 보여 주지 않을 장소 종류 (버스 정류장, 주차장, 가게 등)
+const SKIP_POI_LIST = ['bus', 'parking', 'shop', 'lift_gate', 'atm', 'bicycle_rental', 'cafe', 'restaurant', 'post'];
+// 병원·식당 등은 이름에 '전북대'·'후생관'이 들어갈 때만 (대학병원, 학생식당)
+const CAMPUS_ONLY_LIST = ['hospital', 'doctors', 'dentist', 'pharmacy', 'grocery', 'clothing_store', 'fuel', 'hairdresser', 'fast_food'];
+const SKIP_POI = new RegExp(`^(${SKIP_POI_LIST.join('|')})$`);
+const CAMPUS_ONLY = new RegExp(`^(${CAMPUS_ONLY_LIST.join('|')})$`);
+// 캠퍼스 범위 (이 안의 건물 이름만 지도에 보여 줌)
+const CAMPUS_AREA = { type: 'Polygon', coordinates: [[[127.1235, 35.8405], [127.1485, 35.8405], [127.1485, 35.8535], [127.1235, 35.8535], [127.1235, 35.8405]]] };
 const KO_NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']];
 
 // 받아 온 지도 스타일을 서비스 톤에 맞게 손질
@@ -20,7 +28,24 @@ function cleanStyle(style) {
     // 이름은 한국어 우선
     const text = l.layout && l.layout['text-field'];
     if (text && !String(JSON.stringify(text)).includes('ref')) l.layout['text-field'] = KO_NAME;
+    // 도로 이름(중도로, 공학로 …)은 옅게: 건물 이름이 먼저 눈에 들어오도록
+    if (l.id.startsWith('highway-name')) {
+      l.paint['text-color'] = '#b9bdb8';
+      l.paint['text-halo-color'] = 'rgba(255,255,255,.6)';
+      l.layout['text-size'] = 11;
+    }
   }
+  // 건물·장소 이름 라벨 (원래 스타일에는 없음). 버스 정류장·가게 같은 건 빼고 진하게
+  const at = style.layers.findIndex((l) => l.id === 'label_other');
+  style.layers.splice(at < 0 ? style.layers.length : at, 0, {
+    id: 'poi-name', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15,
+    filter: ['all', ['has', 'name'], ['within', CAMPUS_AREA],
+      ['!', ['match', ['get', 'class'], SKIP_POI_LIST, true, false]],
+      ['any', ['in', '전북대', ['get', 'name']], ['in', '후생관', ['get', 'name']], ['!', ['match', ['get', 'class'], CAMPUS_ONLY_LIST, true, false]]]],
+    // 핀과 겹치지 않게 이름은 점 아래쪽에
+    layout: { 'text-field': KO_NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-max-width': 8, 'text-padding': 4, 'text-anchor': 'top', 'text-offset': [0, 0.9] },
+    paint: { 'text-color': '#344c4b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+  });
   return style;
 }
 
@@ -69,13 +94,14 @@ function distanceKm(a, b) {
 
 // 핀 근처의 건물·장소 이름 찾기 (지도에 이미 받아 온 벡터 타일의 POI 에서, 150m 안쪽 가장 가까운 것)
 // 장소 이름과 핀 위치가 어긋나지 않게 등록 화면에서 이름을 제안하는 데 쓴다.
-const SKIP_POI = /^(bus|parking|shop|lift_gate|atm|bicycle_rental|cafe|restaurant)$/;
 function nearbyPlace(map, p, maxKm = 0.15) {
   if (!map.gl || !map.gl.getSource('openmaptiles')) return null;
   let best = null;
   for (const f of map.gl.querySourceFeatures('openmaptiles', { sourceLayer: 'poi' })) {
     const name = f.properties['name:ko'] || f.properties.name;
-    if (!name || SKIP_POI.test(f.properties.class || '') || f.geometry.type !== 'Point') continue;
+    const cls = f.properties.class || '';
+    const keep = !SKIP_POI.test(cls) && (/전북대|후생관/.test(name || '') || !CAMPUS_ONLY.test(cls));
+    if (!name || !keep || f.geometry.type !== 'Point') continue;
     const [lng, lat] = f.geometry.coordinates;
     const d = distanceKm(p, { lat, lng });
     if (d <= maxKm && (!best || d < best.d)) best = { name, d };
