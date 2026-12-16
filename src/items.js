@@ -32,7 +32,11 @@ function createItems(db) {
   }
 
   function get(id, viewer) {
-    return toItemView(findRow(id), viewer);
+    const item = toItemView(findRow(id), viewer);
+    // 로그인한 사용자에게는 내 신청 상태도 알려 준다 (화면에서 신청 폼 대신 결과를 보여 주려고)
+    if (viewer)
+      item.my_claim = db.prepare('SELECT id, status FROM claims WHERE item_id = ? AND claimant_id = ?').get(id, viewer.id) || null;
+    return item;
   }
 
   function create(user, input) {
