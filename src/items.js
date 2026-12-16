@@ -24,11 +24,20 @@ function createItems(db) {
     return row;
   }
 
-  function list({ status }, viewer) {
-    const rows = status
-      ? db.prepare(`${SELECT_ITEM} WHERE i.status = ? ORDER BY i.id DESC`).all(status)
-      : db.prepare(`${SELECT_ITEM} ORDER BY i.id DESC`).all();
-    return rows.map((row) => toItemView(row, viewer));
+  // 목록: 상태·종류·검색어 조건을 골라서 WHERE 절을 만든다 (값은 모두 ? 자리로 넘겨 SQL 인젝션 방지)
+  function list({ status, category, q }, viewer) {
+    const where = [];
+    const params = [];
+    if (status) { where.push('i.status = ?'); params.push(status); }
+    if (category) { where.push('i.category = ?'); params.push(category); }
+    if (q) {
+      // 숨긴 특징은 검색 대상에서 뺀다 (검색 결과로 특징을 추측할 수 없게)
+      where.push("(i.title LIKE ? ESCAPE '\\' OR i.found_place LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\')");
+      const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      params.push(like, like, like);
+    }
+    const sql = `${SELECT_ITEM} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY i.id DESC`;
+    return db.prepare(sql).all(...params).map((row) => toItemView(row, viewer));
   }
 
   function get(id, viewer) {
