@@ -411,3 +411,6 @@ label.field .hint { font-weight: 400; color: var(--muted); }
   .hello img { display: block; width: 120px; margin-right: -10px; }
   .hello { grid-template-columns: 1fr 110px; }
 }
+
+/* OSM 기본 지도 색을 팔레트에 맞게 차분하게 */
+.leaflet-tile-pane { filter: saturate(.6) brightness(1.03) contrast(.96); }
