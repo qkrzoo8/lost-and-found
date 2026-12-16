@@ -57,13 +57,14 @@ function newReportPage() {
       <div>
         <div class="pick-map" id="pick-map" aria-label="잃어버린 곳을 지도에서 누르세요"></div>
         <div class="pick-help"><span id="pick-text">${icon('pin')} 잃어버린 곳을 지도에서 눌러 주세요 (선택)</span></div>
+        <div class="place-hint" id="place-hint"></div>
       </div>
       <div class="panel stack">
         <div class="form-grid">
           <label class="field full">물건 이름<input name="title" required maxlength="60" placeholder="예: 검은색 반지갑"></label>
           <label class="field">종류<select name="category" required>${CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
           <label class="field">잃어버린 날짜<input type="date" name="lost_at" required value="${today}" max="${today}"></label>
-          <label class="field full">잃어버린 장소<input name="lost_place" required maxlength="100" placeholder="예: 공과대학 7호관 근처"></label>
+          <label class="field full">잃어버린 장소<input name="lost_place" required maxlength="100" placeholder="예: 중앙도서관 근처"></label>
           <label class="field full">설명 <span class="hint">누구나 볼 수 있어요 · 주인만 아는 특징은 적지 마세요</span><textarea name="description" maxlength="500" placeholder="색, 크기, 브랜드 등"></textarea></label>
         </div>
         <div><button class="btn" type="submit">${icon('flag')}신고 남기기</button></div>
@@ -79,6 +80,7 @@ function newReportPage() {
     if (distanceKm(CAMPUS, p) > CAMPUS.radiusKm) return showError(`전북대학교에서 ${CAMPUS.radiusKm}km 안쪽만 고를 수 있어요.`);
     spot = p; marker.setLatLng(e.latlng).addTo(map);
     document.getElementById('pick-text').innerHTML = `${icon('check')} 잃어버린 곳을 표시했어요`;
+    suggestPlace(map, p, document.getElementById('report-form').lost_place, document.getElementById('place-hint'));
   });
 
   const form = document.getElementById('report-form');
