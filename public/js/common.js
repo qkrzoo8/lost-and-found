@@ -34,10 +34,8 @@ const msgBox = (text, kind = 'error') =>
   (text ? `<div class="msg ${kind}">${icon(kind === 'ok' ? 'check' : 'alert')}<span>${esc(text)}</span></div>` : '');
 const emptyBox = (iconName, text) => `<div class="empty"><div class="big">${icon(iconName)}</div>${text}</div>`;
 
-// 이름 첫 글자로 만든 동그란 프로필
-const AVATAR_COLORS = ['var(--lavender)', 'var(--peach)', 'var(--mint)', 'var(--rose)'];
-const avatar = (name = '?', id = 0) =>
-  `<span class="avatar" style="background:${AVATAR_COLORS[id % AVATAR_COLORS.length]}">${esc(name.slice(0, 1))}</span>`;
+// 이름 첫 글자로 만든 동그란 프로필 (사람마다 색이 다름)
+const avatar = (name = '?', id = 0) => `<span class="avatar alt${id % 4}">${esc(name.slice(0, 1))}</span>`;
 
 // 물건 사진 (없으면 종류 아이콘). 주소 뒤 ?v= 는 사진을 바꿨을 때 새로 받기 위한 값
 function photoOf(item) {
@@ -46,11 +44,26 @@ function photoOf(item) {
     : `<div class="placeholder">${icon(CATEGORY_ICON[item.category] || 'box')}</div>`;
 }
 
-// 화면 위쪽: 경로 표시 + 제목 + 설명 + (선택) 오른쪽 버튼
-function pageHead(crumbIcon, crumb, title, sub = '', right = '') {
-  return `
-    <div class="crumb">분실물 찾기 ${icon('chevron')} <b>${icon(crumbIcon)}${esc(crumb)}</b></div>
-    <div class="head"><div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right}</div>`;
+// 화면 위쪽 경로 표시(PC) 바꾸기
+function setCrumb(...parts) {
+  document.getElementById('crumb').innerHTML = ['<a href="#/">분실물 찾기</a>', ...parts.slice(0, -1), `<b>${esc(parts[parts.length - 1])}</b>`]
+    .join(` ${icon('chevron')} `);
+}
+
+// 제목 + 설명 + (선택) 오른쪽 버튼
+function pageHead(crumb, title, sub = '', right = '') {
+  setCrumb(crumb);
+  return `<div class="head"><div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right}</div>`;
+}
+
+// 날짜·시간을 짧게: 오늘이면 시:분, 아니면 월.일
+function shortTime(text) {
+  if (!text) return '';
+  const d = new Date(`${text.replace(' ', 'T')}Z`);
+  const now = new Date();
+  return d.toDateString() === now.toDateString()
+    ? d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    : `${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 // 사진 줄이기: 휴대폰 사진(수 MB)을 긴 변 1280px JPEG 로 줄여서 보낸다 → 업로드가 빠르고 2MB 제한 안에 들어감
