@@ -353,6 +353,21 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 .float > * { pointer-events: auto; }
 .float.left { left: 18px; }
 .float.right { right: 18px; }
+/* 지도 위 카드 크기 조절·숨기기 */
+.float { transition: transform .25s ease, opacity .25s ease; }
+.home[data-panels=compact] .float { zoom: .8; width: 320px; }
+.home[data-panels=compact] .promo, .home[data-panels=compact] .hello img { display: none; }
+.home[data-panels=hidden] .float { opacity: 0; pointer-events: none; }
+.home[data-panels=hidden] .float * { pointer-events: none; }
+.home[data-panels=hidden] .float.left { transform: translateX(-110%); }
+.home[data-panels=hidden] .float.right { transform: translateX(110%); }
+.panel-ctl { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 600; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(10px); }
+.panel-ctl button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.panel-ctl button svg { width: 16px; height: 16px; }
+.panel-ctl button:hover { color: var(--text); }
+.panel-ctl button[aria-pressed=true] { background: var(--forest); color: #fff; }
+.panel-ctl button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .float { transition: none; } }
 .card { background: var(--glass); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); border: 1px solid rgba(255, 255, 255, .7); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); flex: none; }
 .card.hello { background: rgba(223, 224, 195, .82); }
 .card h3 { margin: 0 0 12px; font-size: 16.5px; letter-spacing: -.3px; }
@@ -432,7 +447,12 @@ label.field .hint { font-weight: 400; color: var(--muted); }
   .home .leaflet-control-zoom { margin: 10px 0 0 10px; }
   .float { position: static; width: auto; min-width: 0; overflow: visible; padding: 0; gap: 12px; }
   .card { box-shadow: 0 4px 16px rgba(38, 48, 47, .08); border: 1px solid var(--line); }
-  .float.left { order: 2; }
+  .float.left { order: 3; }
+  .float.right { order: 2; }
+  .panel-ctl { position: static; transform: none; order: 1; justify-self: center; box-shadow: none; }
+  .home[data-panels=compact] .float { zoom: .9; width: auto; }
+  .home[data-panels=hidden] .float { display: none; }
+  .home[data-panels=hidden] .home-map { height: 64vh; }
   .cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
   .hello img { display: block; width: 120px; margin-right: -10px; }
   .hello { grid-template-columns: 1fr 110px; }
@@ -563,6 +583,7 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 /* 지도: 밝은 벡터 지도를 반전해서 어둡게 (핀·카드는 그대로) */
 [data-theme=dark] .maplibregl-canvas, [data-theme=dark] .tiles-osm { filter: invert(.86) hue-rotate(180deg) saturate(.6) brightness(1.2) contrast(.95); }
 [data-theme=dark] .home { background: #1f2626; }
+@media (max-width: 900px) { [data-theme=dark] .home { background: none; } }
 [data-theme=dark] .leaflet-control-zoom a, [data-theme=dark] .leaflet-control-attribution { background: var(--panel) !important; color: var(--text) !important; }
 [data-theme=dark] .leaflet-popup-content-wrapper, [data-theme=dark] .leaflet-popup-tip { background: var(--panel); color: var(--text); }
 
