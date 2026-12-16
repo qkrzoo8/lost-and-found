@@ -28,6 +28,7 @@ function addBaseMap(map) {
   try {
     if (!L.maplibreGL) throw new Error('no maplibre');
     const gl = L.maplibreGL({ style: { version: 8, sources: {}, layers: [] }, attribution: MAP_ATTR }).addTo(map);
+    map.gl = gl.getMaplibreMap();
     gl.getMaplibreMap().setStyle(STYLE_URL, { transformStyle: (_, next) => cleanStyle(next) });
   } catch {
     L.tileLayer(OSM_URL, { attribution: OSM_ATTR, maxZoom: 19, className: 'tiles-osm' }).addTo(map);
@@ -64,4 +65,30 @@ function distanceKm(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
   const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// 핀 근처의 건물·장소 이름 찾기 (지도에 이미 받아 온 벡터 타일의 POI 에서, 150m 안쪽 가장 가까운 것)
+// 장소 이름과 핀 위치가 어긋나지 않게 등록 화면에서 이름을 제안하는 데 쓴다.
+const SKIP_POI = /^(bus|parking|shop|lift_gate|atm|bicycle_rental|cafe|restaurant)$/;
+function nearbyPlace(map, p, maxKm = 0.15) {
+  if (!map.gl || !map.gl.getSource('openmaptiles')) return null;
+  let best = null;
+  for (const f of map.gl.querySourceFeatures('openmaptiles', { sourceLayer: 'poi' })) {
+    const name = f.properties['name:ko'] || f.properties.name;
+    if (!name || SKIP_POI.test(f.properties.class || '') || f.geometry.type !== 'Point') continue;
+    const [lng, lat] = f.geometry.coordinates;
+    const d = distanceKm(p, { lat, lng });
+    if (d <= maxKm && (!best || d < best.d)) best = { name, d };
+  }
+  return best;
+}
+
+// 핀을 꽂은 뒤 '근처: ○○ [장소에 넣기]' 안내. 장소 칸이 비어 있으면 바로 채운다.
+function suggestPlace(map, p, input, box) {
+  const near = nearbyPlace(map, p);
+  if (!near) { box.innerHTML = ''; return; }
+  if (!input.value.trim()) input.value = near.name;
+  box.innerHTML = `<span>${icon('pin')}근처: <b>${esc(near.name)}</b> (${Math.round(near.d * 1000)}m)</span>
+    <button type="button" class="btn small ghost">장소에 넣기</button>`;
+  box.querySelector('button').onclick = () => { input.value = near.name; input.focus(); };
 }
