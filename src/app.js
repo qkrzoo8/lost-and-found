@@ -167,6 +167,12 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
   });
 
   api.post('/claims/:id/cancel', requireLogin, (req, res) => res.json(claims.cancel(req.user, idParam(req))));
+  // 허위 신청 신고 (습득자)
+  api.post('/claims/:id/report', requireLogin, (req, res) => {
+    const claimId = idParam(req);
+    const { reason } = requireFields(req.body, { reason: { label: '신고 이유', min: 5, max: 300 } });
+    res.status(201).json(claims.report(req.user, claimId, reason));
+  });
 
   // ---------- 분실 신고 ----------
   api.get('/reports', (_req, res) => res.json(reports.listOpen()));
@@ -198,7 +204,13 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
   api.post('/admin/claims/:id/reject', requireLogin, requireAdmin, (req, res) =>
     res.json(claims.reject(req.user, idParam(req))));
   api.post('/admin/items/:id/handover', requireLogin, requireAdmin, (req, res) =>
-    res.json(items.handOver(req.user, idParam(req))));
+    res.json(claims.handOver(req.user, idParam(req), req.body?.code)));
+  api.get('/admin/claim-reports', requireLogin, requireAdmin, (_req, res) => res.json(claims.listReports()));
+  api.post('/admin/claim-reports/:id/resolve', requireLogin, requireAdmin, (req, res) => {
+    const id = idParam(req);
+    const { action } = requireFields(req.body, { action: { label: '처리 방법', oneOf: ['confirm', 'dismiss'] } });
+    res.json(claims.resolveReport(req.user, id, action));
+  });
   api.post('/admin/items/:id/dispose', requireLogin, requireAdmin, (req, res) =>
     res.json(items.dispose(req.user, idParam(req))));
 
