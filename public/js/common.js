@@ -30,6 +30,8 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const formData = (form) => Object.fromEntries(new FormData(form));
 
 const tag = (status, names) => `<span class="tag t-${status}"><span class="dot"></span>${names[status] || status}</span>`;
+// 보관 기한이 지났는데 아직 보관 중인 물건 (서버가 dispose_soon 으로 알려 줌)
+const dueTag = (it) => (it.dispose_soon ? `<span class="tag t-DUE" title="보관 기한 ${esc(it.keep_until)} 지남"><span class="dot"></span>폐기 예정</span>` : '');
 const msgBox = (text, kind = 'error') =>
   (text ? `<div class="msg ${kind}">${icon(kind === 'ok' ? 'check' : 'alert')}<span>${esc(text)}</span></div>` : '');
 const emptyBox = (iconName, text) => `<div class="empty"><div class="big">${icon(iconName)}</div>${text}</div>`;
