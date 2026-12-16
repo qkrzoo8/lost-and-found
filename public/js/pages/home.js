@@ -22,7 +22,7 @@ async function homePage() {
         <div class="card hello">
           <div><small>보관 중인 분실물</small>
             <div class="big">${count('STORED')}<span class="up">${icon('sparkle')}이번 주 ${thisWeek}건 등록</span></div>
-            ${user ? `<a class="btn" href="#/new">${icon('plus')}주운 물건 등록</a>` : `<a class="btn" href="#/login">${icon('login')}로그인</a>`}</div>
+            ${user ? `<a class="btn" href="#/new">${icon('plus')}주운 물건 등록</a>` : `<a class="btn" href="#/list">${icon('grid')}분실물 목록 보기</a>`}</div>
           <img src="/img/campus.svg" alt="">
         </div>
         <div class="card">
