@@ -7,6 +7,9 @@ const { createItems, parseLocation, ITEM_STATUSES, CATEGORIES, CAMPUS } = requir
 const { createClaims } = require('./claims');
 const { createPhotos } = require('./photos');
 const { createMessages } = require('./messages');
+const { createNotifications } = require('./notifications');
+const { createReports } = require('./reports');
+const { createStats } = require('./stats');
 
 // 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
 function requireFields(body, rules) {
@@ -36,12 +39,15 @@ function idParam(req, name = 'id') {
   return id;
 }
 
-function createApp({ db, jwtSecret, tokenExpiresIn }) {
+function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
   const auth = createAuth(db, { secret: jwtSecret, expiresIn: tokenExpiresIn });
   const photos = createPhotos(db);
-  const items = createItems(db, photos);
-  const claims = createClaims(db, items);
-  const messages = createMessages(db);
+  const notes = createNotifications(db);
+  const reports = createReports(db, notes);
+  const items = createItems(db, photos, { storageDays, onCreate: (item) => reports.notifyMatches(item) });
+  const claims = createClaims(db, items, notes);
+  const messages = createMessages(db, notes);
+  const stats = createStats(db);
 
   const app = express();
   app.disable('x-powered-by');
@@ -146,7 +152,29 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
 
   api.post('/claims/:id/cancel', requireLogin, (req, res) => res.json(claims.cancel(req.user, idParam(req))));
 
+  // ---------- 분실 신고 ----------
+  api.get('/reports', (_req, res) => res.json(reports.listOpen()));
+  api.get('/my/reports', requireLogin, (req, res) => res.json(reports.listMine(req.user)));
+  api.post('/reports', requireLogin, (req, res) => {
+    const input = requireFields(req.body, {
+      title: { label: '물건 이름', max: 60 },
+      category: { label: '종류', oneOf: CATEGORIES },
+      lost_place: { label: '잃어버린 장소', max: 100 },
+      lost_at: { label: '잃어버린 날짜', pattern: /^\d{4}-\d{2}-\d{2}$/ },
+      description: { label: '설명', optional: true, max: 500 },
+    });
+    const location = parseLocation(req.body.lost_lat, req.body.lost_lng);
+    res.status(201).json(reports.create(req.user, input, location));
+  });
+  api.post('/reports/:id/close', requireLogin, (req, res) => res.json(reports.close(req.user, idParam(req))));
+
+  // ---------- 알림 ----------
+  api.get('/notifications', requireLogin, (req, res) => res.json(notes.list(req.user)));
+  api.post('/notifications/read', requireLogin, (req, res) => res.json(notes.readAll(req.user)));
+  api.post('/notifications/:id/read', requireLogin, (req, res) => res.json(notes.read(req.user, idParam(req))));
+
   // ---------- 관리자 ----------
+  api.get('/admin/stats', requireLogin, requireAdmin, (_req, res) => res.json(stats.summary()));
   api.get('/admin/items/:id/claims', requireLogin, requireAdmin, (req, res) =>
     res.json(claims.listForItem(idParam(req))));
   api.post('/admin/claims/:id/approve', requireLogin, requireAdmin, (req, res) =>
