@@ -52,6 +52,9 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
   app.use(express.static(path.join(__dirname, '..', 'public')));
   // 지도 라이브러리(Leaflet)는 외부 CDN 대신 설치된 파일을 직접 제공
   app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
+  // 벡터 지도(MapLibre)와 Leaflet 연결 플러그인도 같은 방식
+  app.use('/vendor/maplibre', express.static(path.join(__dirname, '..', 'node_modules', 'maplibre-gl', 'dist')));
+  app.use('/vendor/maplibre-leaflet', express.static(path.join(__dirname, '..', 'node_modules', '@maplibre', 'maplibre-gl-leaflet')));
 
   const api = express.Router();
   const { requireLogin, optionalLogin, requireAdmin } = auth;
