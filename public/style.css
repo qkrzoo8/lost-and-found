@@ -210,7 +210,7 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 .stat span { font-size: 13.5px; color: var(--muted); }
 
 /* ---------- 메시지 ---------- */
-.inbox { display: grid; grid-template-columns: 340px 1fr; gap: 18px; height: calc(100vh - 150px); min-height: 520px; }
+.inbox { display: grid; grid-template-columns: 340px 1fr; gap: 18px; height: calc(100vh - 240px); min-height: 480px; }
 .rooms { overflow-y: auto; display: grid; gap: 8px; align-content: start; }
 .room { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px; border-radius: 18px; border: 1px solid transparent; }
 .room:hover { background: var(--panel); }
@@ -289,7 +289,9 @@ label.field .hint { font-weight: 400; color: var(--muted); }
   .detail .visual { min-height: 0; aspect-ratio: 4 / 3.4; order: -1; }
   .detail .info { padding: 22px 20px 26px; }
   .detail .info h1 { font-size: 28px; }
-  .mini-map { display: none; }
+  .mini-map { width: 132px; height: 100px; right: 12px; bottom: 12px; border-width: 3px; border-radius: 16px; }
+  .mini-map .leaflet-control-attribution { display: none; }
+  .photo-btn { left: 12px; bottom: 12px; }
   .two, .form-wrap, .form-grid { grid-template-columns: 1fr; }
   .row-card { grid-template-columns: 52px 1fr; }
   .thumb { width: 52px; height: 52px; }
@@ -305,7 +307,9 @@ label.field .hint { font-weight: 400; color: var(--muted); }
   .inbox { grid-template-columns: 1fr; height: auto; min-height: 0; }
   .inbox.has-room .rooms { display: none; }
   .inbox:not(.has-room) .chat { display: none; }
-  .chat { height: calc(100vh - 210px); }
+  .chat { height: calc(100dvh - 200px); }
+  body[data-page=chat] .tabbar { display: none; }
+  body[data-page=chat] .main { padding-bottom: 16px; }
   .auth { grid-template-columns: 1fr; margin: 0 -16px; border-radius: 0; min-height: 0; }
   .auth .art { padding: 26px 22px 0; }
   .auth .art img { max-height: 200px; object-fit: contain; }
