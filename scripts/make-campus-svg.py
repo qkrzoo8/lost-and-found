@@ -36,8 +36,8 @@ for k in range(0, W, 1):
     base.append(poly([P(k + .2, 4.62), P(k + .6, 4.62), P(k + .6, 4.68), P(k + .2, 4.68)], '#ffffff', 'opacity=".8"'))
 # 연못
 pond = [P(9.2, 6.0), P(10.8, 5.9), P(11.4, 6.8), P(10.9, 8.2), P(9.6, 8.4), P(8.9, 7.3)]
-base.append(poly(pond, '#7cc8e8'))
-base.append(poly([P(9.6, 6.4), P(10.5, 6.3), P(10.4, 6.6), P(9.7, 6.7)], '#bfe6f5'))
+base.append(poly(pond, '#95b1ee'))
+base.append(poly([P(9.6, 6.4), P(10.5, 6.3), P(10.4, 6.6), P(9.7, 6.7)], '#e4ebfb'))
 def building(x, y, w, d, h, wall, roof, windows=True, label=None):
     out = box(x, y, w, d, h, roof, side=wall)
     if windows:
@@ -57,11 +57,11 @@ def tree(x, y, s=1):
     out.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>' % (cx, cy - 24 * s, 13 * s, g))
     out.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>' % (cx - 5 * s, cy - 29 * s, 7 * s, shade(g, 1.2)))
     return out
-def pin(x, y, z, color='#d7f36b'):
+def pin(x, y, z, color='#e7f1a8'):
     cx, cy = P(x, y, z)
     return ['<g transform="translate(%.1f %.1f)"><ellipse cx="0" cy="%.1f" rx="8" ry="3.5" fill="#000" opacity=".18"/>'
-            '<path d="M0 0 C-11 -14 -13 -20 -13 -26 A13 13 0 1 1 13 -26 C13 -20 11 -14 0 0Z" fill="%s" stroke="#16271f" stroke-width="2"/>'
-            '<circle cx="0" cy="-26" r="5" fill="#16271f"/></g>' % (cx, cy, z and 0 or 0, color)]
+            '<path d="M0 0 C-11 -14 -13 -20 -13 -26 A13 13 0 1 1 13 -26 C13 -20 11 -14 0 0Z" fill="%s" stroke="#364c84" stroke-width="2"/>'
+            '<circle cx="0" cy="-26" r="5" fill="#364c84"/></g>' % (cx, cy, z and 0 or 0, color)]
 objs = []
 objs.append((1 + 1, building(0.6, 0.6, 3.2, 2.6, 2.2, '#f2ebdd', '#e3dccd')))      # 중앙도서관
 objs.append((8 + 1, building(7.8, 0.7, 3.4, 2.2, 3.0, '#ffffff', '#e9eef2')))       # 공학관
@@ -74,6 +74,6 @@ pins = pin(2.2, 1.9, 2.2) + pin(9.5, 1.8, 3.0, '#ffffff') + pin(2.1, 7.1, 1.5) +
 body = base + [s for _, o in objs for s in o] + pins
 minx, miny, maxx, maxy = 120, 10, 830, 540
 svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%d %d %d %d" role="img" aria-label="전북대학교 캠퍼스 일러스트">' % (minx, miny, maxx - minx, maxy - miny)
-       + poly([P(0, 0, -1.6), P(W, 0, -1.6), P(W, D, -1.6), P(0, D, -1.6)], '#0f241b', 'opacity=".08" transform="translate(0 18)"')
+       + poly([P(0, 0, -1.6), P(W, 0, -1.6), P(W, D, -1.6), P(0, D, -1.6)], '#364c84', 'opacity=".08" transform="translate(0 18)"')
        + ''.join(body) + '</svg>')
 open(sys.argv[1], 'w').write(svg)
