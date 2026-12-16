@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS claims (
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
   decided_at  TEXT,
   decided_by  INTEGER REFERENCES users(id),
+  handover_code TEXT,                       -- 승인 때 신청자에게만 주는 6자리 인계 확인 코드
+  code_attempts INTEGER NOT NULL DEFAULT 0, -- 인계 코드를 틀린 횟수 (5번이면 잠김)
   UNIQUE (item_id, claimant_id)             -- 같은 사람은 같은 물건에 한 번만 신청
 );
 
@@ -86,6 +88,19 @@ CREATE TABLE IF NOT EXISTS lost_reports (
   closed_at   TEXT
 );
 
+-- 허위 신청 신고: 습득자가 "내 물건에 온 신청이 수상해요"라고 알리면 관리자가 확인
+CREATE TABLE IF NOT EXISTS claim_reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  claim_id    INTEGER NOT NULL REFERENCES claims(id),
+  reporter_id INTEGER NOT NULL REFERENCES users(id),
+  reason      TEXT NOT NULL CHECK (length(reason) BETWEEN 5 AND 300),
+  status      TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CONFIRMED', 'DISMISSED')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  resolved_at TEXT,
+  resolved_by INTEGER REFERENCES users(id),
+  UNIQUE (claim_id, reporter_id)            -- 같은 신청은 한 번만 신고
+);
+CREATE INDEX IF NOT EXISTS idx_claim_reports_status ON claim_reports(status);
 -- 알림: 신청 승인·거절, 새 신청, 새 메시지, 분실 신고와 비슷한 물건 등록
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,6 +136,9 @@ function migrate(db) {
   const columns = db.prepare('PRAGMA table_info(items)').all().map((c) => c.name);
   if (!columns.includes('found_lat')) db.exec('ALTER TABLE items ADD COLUMN found_lat REAL');
   if (!columns.includes('found_lng')) db.exec('ALTER TABLE items ADD COLUMN found_lng REAL');
+  const claimColumns = db.prepare('PRAGMA table_info(claims)').all().map((c) => c.name);
+  if (claimColumns.length && !claimColumns.includes('handover_code')) db.exec('ALTER TABLE claims ADD COLUMN handover_code TEXT');
+  if (claimColumns.length && !claimColumns.includes('code_attempts')) db.exec('ALTER TABLE claims ADD COLUMN code_attempts INTEGER NOT NULL DEFAULT 0');
 }
 
 module.exports = { openDb, migrate };
