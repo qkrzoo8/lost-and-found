@@ -42,6 +42,6 @@ function itemRow(it) {
     <a class="row-card" href="#/items/${it.id}">
       <span class="thumb">${photoOf(it)}</span>
       <div class="txt"><strong>${esc(it.title)}</strong><span class="sub" style="font-size:13px">${esc(it.found_place)} · ${esc(it.found_at)}</span></div>
-      <div class="side">${it.request_count ? `<span class="tag t-REQUESTED">신청 ${it.request_count}</span>` : ''}${tag(it.status, ITEM_STATUS)}</div>
+      <div class="side">${dueTag(it)}${it.request_count ? `<span class="tag t-REQUESTED">신청 ${it.request_count}</span>` : ''}${tag(it.status, ITEM_STATUS)}</div>
     </a>`;
 }

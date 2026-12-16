@@ -47,7 +47,7 @@ function itemCard(it) {
   return `
     <a class="item" href="#/items/${it.id}">
       <div class="ph">${photoOf(it)}</div>
-      <div class="top">${tag(it.status, ITEM_STATUS)}${it.request_count ? `<span class="count">신청 ${it.request_count}</span>` : ''}</div>
+      <div class="top">${tag(it.status, ITEM_STATUS)}${dueTag(it)}${it.request_count ? `<span class="count">신청 ${it.request_count}</span>` : ''}</div>
       <div class="body">
         <strong>${esc(it.title)}</strong>
         <div class="meta">${icon('pin')}<span>${esc(it.found_place)}</span></div>
