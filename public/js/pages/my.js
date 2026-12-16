@@ -6,12 +6,12 @@ async function myPage() {
   const ready = claims.filter((c) => c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER').length;
 
   app.innerHTML = `
-    ${pageHead('inbox', '내 신청', '내 신청', '소유 신청 결과와 내가 등록한 분실물을 확인하세요.')}
+    ${pageHead('내 신청', '내 신청', '소유 신청 결과와 내가 등록한 분실물을 확인하세요.')}
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
     <div class="stats">
-      <div class="stat bg-REQUESTED"><b>${waiting}</b><span>확인 기다리는 신청</span></div>
-      <div class="stat bg-PENDING_HANDOVER"><b>${ready}</b><span>받으러 갈 물건</span></div>
-      <div class="stat bg-HANDED_OVER"><b>${items.length}</b><span>내가 등록한 분실물</span></div>
+      <div class="stat dark"><b>${waiting}</b><span>확인 기다리는 신청</span></div>
+      <div class="stat lime"><b>${ready}</b><span>받으러 갈 물건</span></div>
+      <div class="stat"><b>${items.length}</b><span>내가 등록한 분실물</span></div>
     </div>
     <h2>소유 신청 <span class="n">${claims.length}</span></h2>
     ${claims.length ? `<div class="rows">${claims.map(claimRow).join('')}</div>`
@@ -24,14 +24,15 @@ async function myPage() {
 
 function claimRow(c) {
   const item = { id: c.item_id, title: c.item_title, has_photo: c.has_photo, category: c.category, updated_at: c.item_updated_at };
-  const note = c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER' ? ' · <b style="color:var(--mint-ink)">학생지원팀에서 받아 가세요</b>' : '';
+  const note = c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER' ? ' · <b style="color:var(--stored)">학생지원팀에서 받아 가세요</b>' : '';
   return `
     <div class="row-card">
-      <a class="thumb bg-${c.item_status}" href="#/items/${c.item_id}">${photoOf(item)}</a>
+      <a class="thumb" href="#/items/${c.item_id}">${photoOf(item)}</a>
       <div class="txt"><a href="#/items/${c.item_id}"><strong>${esc(c.item_title)}</strong></a>
         <span class="sub" style="font-size:13px">${esc(c.proof_text)}</span>
         <span class="sub" style="font-size:12.5px">${esc(c.created_at)} 신청 · 물건 ${ITEM_STATUS[c.item_status]}${note}</span></div>
       <div class="side">${tag(c.status, CLAIM_STATUS)}
+        <a class="btn small ghost" href="#/messages/${c.id}">${icon('chat')}대화</a>
         ${c.status === 'REQUESTED' ? `<button class="btn small ghost" data-action="/claims/${c.id}/cancel" data-done="신청을 취소했습니다." data-confirm="이 신청을 취소할까요?">취소</button>` : ''}</div>
     </div>`;
 }
@@ -39,8 +40,8 @@ function claimRow(c) {
 function itemRow(it) {
   return `
     <a class="row-card" href="#/items/${it.id}">
-      <span class="thumb bg-${it.status}">${photoOf(it)}</span>
+      <span class="thumb">${photoOf(it)}</span>
       <div class="txt"><strong>${esc(it.title)}</strong><span class="sub" style="font-size:13px">${esc(it.found_place)} · ${esc(it.found_at)}</span></div>
-      <div class="side">${it.request_count ? `<span class="pill bg-REQUESTED">신청 ${it.request_count}</span>` : ''}${tag(it.status, ITEM_STATUS)}</div>
+      <div class="side">${it.request_count ? `<span class="tag t-REQUESTED">신청 ${it.request_count}</span>` : ''}${tag(it.status, ITEM_STATUS)}</div>
     </a>`;
 }

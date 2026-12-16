@@ -7,12 +7,12 @@ async function adminPage() {
   const handover = items.filter((it) => it.status === 'PENDING_HANDOVER');
 
   app.innerHTML = `
-    ${pageHead('shield', '관리자', '관리자', '소유 신청을 확인해 승인하고, 주인에게 전달한 물건은 인계 완료로 처리하세요.')}
+    ${pageHead('관리자', '학생지원팀 관리', '소유 신청을 확인해 승인하고, 주인에게 전달한 물건은 인계 완료로 처리하세요.')}
     <div class="stats">
-      <div class="stat bg-STORED"><b>${count('STORED')}</b><span>보관 중</span></div>
-      <div class="stat bg-PENDING_HANDOVER"><b>${count('PENDING_HANDOVER')}</b><span>인계 대기</span></div>
-      <div class="stat bg-HANDED_OVER"><b>${count('HANDED_OVER')}</b><span>인계 완료</span></div>
-      <div class="stat bg-DISPOSED"><b>${count('DISPOSED')}</b><span>폐기</span></div>
+      <div class="stat dark"><b>${count('STORED')}</b><span>보관 중</span></div>
+      <div class="stat lime"><b>${count('PENDING_HANDOVER')}</b><span>인계 대기</span></div>
+      <div class="stat"><b>${count('HANDED_OVER')}</b><span>인계 완료</span></div>
+      <div class="stat"><b>${count('DISPOSED')}</b><span>폐기</span></div>
     </div>
     <h2>확인할 신청이 있는 물건 <span class="n">${waiting.length}</span></h2>
     ${waiting.length ? `<div class="rows">${waiting.map(itemRow).join('')}</div>` : emptyBox('check', '확인할 신청이 없습니다.')}
