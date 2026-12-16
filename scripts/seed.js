@@ -49,6 +49,24 @@ addClaim.run(wallet, park, '검은 지갑 잃어버렸어요.', 'REQUESTED', nul
 addClaim.run(airpods, park, '고양이 스티커가 붙어 있어요.', 'APPROVED', "2026-12-13 10:00:00", admin);
 addClaim.run(airpods, kim, '흰색 에어팟이에요.', 'REJECTED', "2026-12-13 10:00:00", admin);
 
+// 습득 위치 (전북대학교 캠퍼스 안, 대략적인 좌표)
+const setLocation = db.prepare('UPDATE items SET found_lat = ?, found_lng = ? WHERE id = ?');
+setLocation.run(35.8478, 127.1320, wallet);
+setLocation.run(35.8455, 127.1335, airpods);
+setLocation.run(35.8466, 127.1300, umbrella);
+setLocation.run(35.8490, 127.1290, book);
+setLocation.run(35.8445, 127.1275, card);
+
+// 예시 메시지: 지갑 신청(이서연 ↔ 김민준), 에어팟 신청(박지호 ↔ 관리자)
+const walletClaim = db.prepare('SELECT id FROM claims WHERE item_id = ? AND claimant_id = ?').get(wallet, lee).id;
+const airpodsClaim = db.prepare('SELECT id FROM claims WHERE item_id = ? AND claimant_id = ?').get(airpods, park).id;
+const addMessage = db.prepare('INSERT INTO messages (claim_id, sender_id, body, created_at) VALUES (?, ?, ?, ?)');
+addMessage.run(walletClaim, lee, '안녕하세요! 도서관 3층에서 잃어버린 지갑 같아요.', '2026-12-16 09:10:00');
+addMessage.run(walletClaim, kim, '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', '2026-12-16 09:14:00');
+addMessage.run(walletClaim, lee, '영화표 두 장이랑 노란 포스트잇이요.', '2026-12-16 09:15:00');
+addMessage.run(airpodsClaim, admin, '승인되었습니다. 학생회관 2층 학생지원팀에서 평일 9~18시에 받아 가세요.', '2026-12-13 10:05:00');
+addMessage.run(airpodsClaim, park, '감사합니다! 내일 오전에 갈게요.', '2026-12-13 10:20:00');
+
 console.log('시드 완료: admin@campus.ac.kr / kim, lee, park@campus.ac.kr (비밀번호는 SEED_PASSWORD)');
 
 // 폐기된 예시는 누가 언제 폐기했는지도 채워 둔다
