@@ -11,7 +11,7 @@ async function adminPage() {
     <div class="stats">
       <div class="stat dark"><b>${count('STORED')}</b><span>보관 중</span></div>
       <div class="stat lime"><b>${count('PENDING_HANDOVER')}</b><span>인계 대기</span></div>
-      <div class="stat"><b>${count('HANDED_OVER')}</b><span>인계 완료</span></div>
+      <div class="stat sky"><b>${count('HANDED_OVER')}</b><span>인계 완료</span></div>
       <div class="stat"><b>${count('DISPOSED')}</b><span>폐기</span></div>
     </div>
     <h2>확인할 신청이 있는 물건 <span class="n">${waiting.length}</span></h2>

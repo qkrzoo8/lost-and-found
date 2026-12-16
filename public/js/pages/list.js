@@ -31,7 +31,7 @@ async function listPage(params) {
         <p>전북대학교에서 주운 물건이 모이는 곳이에요. 사진과 지도로 확인하고, 내 물건이면 소유 신청을 보내세요.</p>
         <div class="actions">
           ${user ? `<a class="btn lime" href="#/new">${icon('plus')}주운 물건 등록</a>` : `<a class="btn lime" href="#/login">${icon('login')}로그인하고 시작하기</a>`}
-          <a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.2)" href="#/map">${icon('map')}지도로 보기</a>
+          <a class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.35)" href="#/map">${icon('map')}지도로 보기</a>
         </div>
         <div class="nums">
           <div><b>${count('STORED')}</b><span>보관 중</span></div>

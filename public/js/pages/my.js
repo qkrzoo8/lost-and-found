@@ -11,7 +11,7 @@ async function myPage() {
     <div class="stats">
       <div class="stat dark"><b>${waiting}</b><span>확인 기다리는 신청</span></div>
       <div class="stat lime"><b>${ready}</b><span>받으러 갈 물건</span></div>
-      <div class="stat"><b>${items.length}</b><span>내가 등록한 분실물</span></div>
+      <div class="stat sky"><b>${items.length}</b><span>내가 등록한 분실물</span></div>
     </div>
     <h2>소유 신청 <span class="n">${claims.length}</span></h2>
     ${claims.length ? `<div class="rows">${claims.map(claimRow).join('')}</div>`
