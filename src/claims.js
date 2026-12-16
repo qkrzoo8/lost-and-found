@@ -29,7 +29,8 @@ function createClaims(db, items) {
   }
 
   function listMine(user) {
-    return db.prepare(`SELECT c.*, i.title AS item_title, i.status AS item_status, i.found_place
+    return db.prepare(`SELECT c.*, i.title AS item_title, i.status AS item_status, i.found_place, i.category,
+             i.updated_at AS item_updated_at, EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = i.id) AS has_photo
       FROM claims c JOIN items i ON i.id = c.item_id WHERE c.claimant_id = ? ORDER BY c.id DESC`).all(user.id);
   }
 
