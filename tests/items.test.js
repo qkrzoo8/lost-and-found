@@ -67,3 +67,19 @@ describe('분실물 등록·조회', () => {
     expect((await t.api().post(`/api/admin/items/${item.id}/dispose`).set('Authorization', admin.auth)).status).toBe(409);
   });
 });
+
+describe('상세 화면의 내 신청 상태', () => {
+  test('신청한 학생에게는 my_claim 이 보이고, 안 한 학생에게는 null', async () => {
+    const t = setup();
+    const kim = await t.user('kim');
+    const lee = await t.user('lee');
+    const park = await t.user('park');
+    const item = await t.createItem(kim);
+    await t.claim(lee, item.id);
+
+    const asLee = await t.api().get(`/api/items/${item.id}`).set('Authorization', lee.auth);
+    expect(asLee.body.my_claim).toMatchObject({ status: 'REQUESTED' });
+    const asPark = await t.api().get(`/api/items/${item.id}`).set('Authorization', park.auth);
+    expect(asPark.body.my_claim).toBeNull();
+  });
+});
