@@ -8,6 +8,7 @@ async function route() {
   document.body.dataset.page = chatMatch?.[1] ? 'chat' : '';
   renderLayout();
   refreshUnread();
+  refreshNoti();
   try {
     if (itemMatch) await detailPage(itemMatch[1]);
     else if (chatMatch) await messagesPage(chatMatch[1]);
@@ -16,6 +17,8 @@ async function route() {
     else if (path === '/my') await myPage();
     else if (path === '/admin') await adminPage();
     else if (path === '/guide') guidePage();
+    else if (path === '/reports') await reportsPage();
+    else if (path === '/reports/new') newReportPage();
     else if (path === '/login') authPage('login');
     else if (path === '/signup') authPage('signup');
     else await homePage(); // '/' 와 예전 주소 '/map' 은 첫 화면
