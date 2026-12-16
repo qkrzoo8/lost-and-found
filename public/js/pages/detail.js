@@ -87,7 +87,11 @@ function claimForm(item, user, isFinder) {
 // 신청 목록: 습득자는 보기와 대화만, 관리자는 승인·거절·인계·폐기까지
 function claimList(item, claims, isAdmin) {
   const handover = isAdmin && item.status === 'PENDING_HANDOVER'
-    ? `<button class="btn" data-action="/admin/items/${item.id}/handover" data-done="인계 완료로 처리했습니다." data-confirm="주인에게 물건을 전달했나요?">${icon('check')}인계 완료 처리</button>` : '';
+    ? `<form class="code-form" data-action-form="/admin/items/${item.id}/handover" data-done="인계 완료로 처리했습니다.">
+        <label class="field">인계 확인 코드 <span class="hint">신청자의 '내 신청' 화면에 있는 6자리</span>
+          <input name="code" inputmode="numeric" pattern="\\d{6}" maxlength="6" required placeholder="000000" autocomplete="off"></label>
+        <button class="btn" type="submit">${icon('check')}코드 확인하고 인계 완료</button>
+      </form>` : '';
   const dispose = isAdmin && item.status === 'STORED'
     ? `<button class="btn danger" data-action="/admin/items/${item.id}/dispose" data-done="폐기로 처리했습니다." data-confirm="이 물건을 폐기 처리할까요? 되돌릴 수 없습니다.">${icon('x')}폐기 처리</button>` : '';
   return `
@@ -106,6 +110,14 @@ function claimList(item, claims, isAdmin) {
             <button class="btn small" data-action="/admin/claims/${c.id}/approve" data-done="승인했습니다. 나머지 신청은 자동으로 거절되었습니다." data-confirm="${esc(c.claimant_name)} 님의 신청을 승인할까요? 나머지 신청은 거절됩니다.">${icon('check')}승인</button>
             <button class="btn small danger" data-action="/admin/claims/${c.id}/reject" data-done="거절했습니다.">${icon('x')}거절</button>` : ''}
         </div>
+        ${!isAdmin && ['REQUESTED', 'APPROVED'].includes(c.status) && item.status !== 'HANDED_OVER' ? `
+          <details class="report-claim">
+            <summary>${icon('flag')}허위 신청 신고</summary>
+            <form data-action-form="/claims/${c.id}/report" data-done="신고했어요. 학생지원팀이 확인할게요.">
+              <label class="field">신고 이유<textarea name="reason" required minlength="5" maxlength="300" placeholder="예: 숨긴 특징과 전혀 다른 설명이에요"></textarea></label>
+              <button class="btn small danger" type="submit">신고하기</button>
+            </form>
+          </details>` : ''}
       </div>`).join('') : emptyBox('inbox', '아직 신청이 없습니다.')}
     ${handover || dispose ? `<div class="actions" style="margin-top:16px">${handover}${dispose}</div>` : ''}`;
 }
