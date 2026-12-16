@@ -1,4 +1,4 @@
-// 메뉴 그리기: PC 왼쪽 레일, 모바일 상단 바·하단 메뉴. 현재 주소에 맞는 메뉴를 강조한다.
+// 메뉴 그리기: PC 위쪽 가운데 알약 메뉴, 모바일 상단 바·하단 메뉴. 현재 주소에 맞는 메뉴를 강조한다.
 let unread = 0; // 안 읽은 메시지 수
 
 function menuItems() {
@@ -36,7 +36,7 @@ function renderLayout() {
   document.getElementById('logo-m').innerHTML = icon('search');
 
   document.getElementById('nav').innerHTML = items.map((m) =>
-    `<a href="${m.href}" class="${m.href === now ? 'on' : ''}">${icon(m.icon)}${m.label}${badge(m.badge)}</a>`).join('');
+    `<a href="${m.href}" class="${m.href === now ? 'on' : ''}">${m.label}${badge(m.badge)}</a>`).join('');
   // 모바일 하단 메뉴: '내 신청'·'관리'는 자리가 좁아서 아이콘만
   document.getElementById('tabbar').innerHTML = items.map((m) =>
     `<a href="${m.href}" class="${m.href === now ? 'on' : ''}" aria-label="${m.label}" title="${m.label}">${icon(m.icon)}${badge(m.badge)}</a>`).join('');
@@ -49,7 +49,7 @@ function renderLayout() {
     ? `<a href="#" data-logout aria-label="로그아웃 (${esc(user.name)})" title="로그아웃">${avatar(user.name, user.id)}</a>`
     : '<a class="btn small" href="#/signup">회원가입</a>';
   document.getElementById('rail-me').innerHTML = user
-    ? `<a href="#" data-logout title="로그아웃" aria-label="로그아웃">${icon('logout')}</a>` : '';
+    ? `<a href="#" class="icon-btn" data-logout title="로그아웃" aria-label="로그아웃">${icon('logout')}</a>` : '';
 
   document.querySelectorAll('[data-logout]').forEach((a) => {
     a.onclick = (e) => {
