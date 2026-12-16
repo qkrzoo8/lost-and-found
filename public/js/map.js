@@ -1,8 +1,38 @@
-// 지도 도우미 (Leaflet + OpenStreetMap). 중심은 전북대학교.
+// 지도 도우미 (Leaflet + 벡터 지도). 중심은 전북대학교.
 const CAMPUS = { lat: 35.8468, lng: 127.1294, radiusKm: 3 };
-// OpenStreetMap 기본 타일: API 키 없이 쓸 수 있음 (출처 표기 필수)
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+// 지도: OpenFreeMap 벡터 지도(API 키 없음). 산책로·철도 점선과 행정 경계선은 지워서 깔끔하게.
+// 브라우저가 WebGL 을 못 쓰면 OpenStreetMap 기본 타일로 대신 보여 준다.
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors';
+const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const HIDE_LAYER = /path|dashline|boundary|aeroway/;
+const KO_NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']];
+
+// 받아 온 지도 스타일을 서비스 톤에 맞게 손질
+function cleanStyle(style) {
+  style.layers = style.layers.filter((l) => !HIDE_LAYER.test(l.id) && !(l.paint && l.paint['line-dasharray']));
+  for (const l of style.layers) {
+    if (l.id === 'background') l.paint['background-color'] = '#f5f0e9';
+    if (l.id === 'water') l.paint['fill-color'] = '#d6e2ee';
+    if (l.id === 'park') l.paint['fill-color'] = '#e4ece0';
+    if (l.id === 'building') l.paint['fill-color'] = '#ebe5dc';
+    // 이름은 한국어 우선
+    const text = l.layout && l.layout['text-field'];
+    if (text && !String(JSON.stringify(text)).includes('ref')) l.layout['text-field'] = KO_NAME;
+  }
+  return style;
+}
+
+function addBaseMap(map) {
+  try {
+    if (!L.maplibreGL) throw new Error('no maplibre');
+    const gl = L.maplibreGL({ style: { version: 8, sources: {}, layers: [] }, attribution: MAP_ATTR }).addTo(map);
+    gl.getMaplibreMap().setStyle(STYLE_URL, { transformStyle: (_, next) => cleanStyle(next) });
+  } catch {
+    L.tileLayer(OSM_URL, { attribution: OSM_ATTR, maxZoom: 19, className: 'tiles-osm' }).addTo(map);
+  }
+}
 
 function createMap(el, { zoom = 16, interactive = true } = {}) {
   const map = L.map(el, {
@@ -11,9 +41,7 @@ function createMap(el, { zoom = 16, interactive = true } = {}) {
     // 전북대에서 너무 멀리 끌고 가지 못하게
     maxBounds: L.latLng(CAMPUS.lat, CAMPUS.lng).toBounds(CAMPUS.radiusKm * 2600),
   });
-  L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map);
-  // 허용 범위(3km)를 옅은 원으로 표시
-  if (interactive) L.circle([CAMPUS.lat, CAMPUS.lng], { radius: CAMPUS.radiusKm * 1000, color: '#2f6fed', weight: 1, fillOpacity: 0.03, dashArray: '4 6' }).addTo(map);
+  addBaseMap(map);
   return map;
 }
 
