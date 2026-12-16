@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS claims (
   UNIQUE (item_id, claimant_id)             -- 같은 사람은 같은 물건에 한 번만 신청
 );
 
+-- 분실물 사진: 목록 조회 때 큰 데이터를 같이 읽지 않도록 별도 테이블에 둔다 (물건당 1장)
+CREATE TABLE IF NOT EXISTS item_photos (
+  item_id    INTEGER PRIMARY KEY REFERENCES items(id),
+  mime       TEXT NOT NULL CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp')),
+  data       BLOB NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_claims_item_status ON claims(item_id, status);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
 `;
