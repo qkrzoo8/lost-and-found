@@ -17,6 +17,7 @@ function newItemPage() {
         <div class="pick-map" id="pick-map" aria-label="주운 곳을 지도에서 누르세요"></div>
         <div class="pick-help"><span id="pick-text">${icon('pin')} 지도에서 주운 곳을 눌러 핀을 꽂아 주세요 (선택)</span>
           <button type="button" class="btn small ghost" id="pick-clear" hidden>핀 지우기</button></div>
+        <div class="place-hint" id="place-hint"></div>
       </div>
       <div class="panel stack">
         <div class="form-grid">
@@ -62,10 +63,11 @@ function newItemPage() {
     marker.setLatLng(latlng).addTo(map);
     pickText.innerHTML = `${icon('check')} 주운 곳을 표시했어요 (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})`;
     clearBtn.hidden = false;
+    suggestPlace(map, p, form.found_place, document.getElementById('place-hint'));
   }
   map.on('click', (e) => setSpot(e.latlng));
   marker.on('dragend', () => setSpot(marker.getLatLng()));
-  clearBtn.onclick = () => { spot = null; marker.remove(); clearBtn.hidden = true; pickText.innerHTML = `${icon('pin')} 지도에서 주운 곳을 눌러 핀을 꽂아 주세요 (선택)`; };
+  clearBtn.onclick = () => { spot = null; marker.remove(); clearBtn.hidden = true; pickText.innerHTML = `${icon('pin')} 지도에서 주운 곳을 눌러 핀을 꽂아 주세요 (선택)`; document.getElementById('place-hint').innerHTML = ''; };
 
   form.onsubmit = (e) => submit(e, async () => {
     const { file, ...fields } = formData(form);
