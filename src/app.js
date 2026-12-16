@@ -73,7 +73,11 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
     const status = req.query.status || '';
     if (status && !ITEM_STATUSES.includes(status))
       throw new ApiError(400, 'INVALID_STATUS', `상태는 ${ITEM_STATUSES.join(', ')} 중 하나여야 합니다.`);
-    res.json(items.list({ status }, req.user));
+    const category = req.query.category || '';
+    if (category && !CATEGORIES.includes(category))
+      throw new ApiError(400, 'INVALID_CATEGORY', `종류는 ${CATEGORIES.join(', ')} 중 하나여야 합니다.`);
+    const q = String(req.query.q || '').trim().slice(0, 50);
+    res.json(items.list({ status, category, q }, req.user));
   });
 
   api.get('/items/:id', optionalLogin, (req, res) => res.json(items.get(idParam(req), req.user)));
