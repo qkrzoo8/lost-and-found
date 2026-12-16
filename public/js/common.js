@@ -126,8 +126,13 @@ function bindActions() {
       e.preventDefault();
       if (btn.dataset.confirm && !confirm(btn.dataset.confirm)) return;
       btn.disabled = true;
-      try { await api('POST', btn.dataset.action); go(location.hash, btn.dataset.done); }
+      try { await api('POST', btn.dataset.action, btn.dataset.body ? JSON.parse(btn.dataset.body) : undefined); go(location.hash, btn.dataset.done); }
       catch (err) { showError(err.message); btn.disabled = false; }
     };
+  });
+  // 입력이 필요한 작업 (인계 코드, 신고 이유): 폼 내용을 그대로 보낸다
+  app.querySelectorAll('form[data-action-form]').forEach((form) => {
+    form.onsubmit = (e) => submit(e, () => api('POST', form.dataset.actionForm, formData(form)),
+      form.dataset.done || '처리했습니다.');
   });
 }
