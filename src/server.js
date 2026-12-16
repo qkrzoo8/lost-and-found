@@ -8,6 +8,7 @@ const app = createApp({
   db,
   jwtSecret: process.env.JWT_SECRET,
   tokenExpiresIn: process.env.TOKEN_EXPIRES_IN || '2h',
+  storageDays: Number(process.env.STORAGE_DAYS) || 60, // 보관 기한(일)
 });
 
 const port = Number(process.env.PORT || 8000);
