@@ -17,7 +17,7 @@ function createMap(el, { zoom = 16, interactive = true } = {}) {
 }
 
 // 상태별 색의 물방울 모양 핀
-const PIN_COLORS = { STORED: '#d7f36b', PENDING_HANDOVER: '#f6c56b', HANDED_OVER: '#9fbdf2', DISPOSED: '#c4c9c5' };
+const PIN_COLORS = { STORED: '#e7f1a8', PENDING_HANDOVER: '#f6c56b', HANDED_OVER: '#95b1ee', DISPOSED: '#c4c9c5' };
 function pinIcon(status = 'STORED', active = false) {
   const fill = PIN_COLORS[status] || PIN_COLORS.STORED;
   const size = active ? 1.25 : 1;
@@ -26,7 +26,7 @@ function pinIcon(status = 'STORED', active = false) {
     iconSize: [34 * size, 44 * size],
     iconAnchor: [17 * size, 44 * size],
     popupAnchor: [0, -40 * size],
-    html: `<svg viewBox="0 0 34 44" style="width:${34 * size}px;height:${44 * size}px"><path d="M17 43C17 43 3 27 3 17a14 14 0 0 1 28 0c0 10-14 26-14 26z" fill="${fill}" stroke="#0f241b" stroke-width="2.4"/><circle cx="17" cy="17" r="5.5" fill="#0f241b"/></svg>`,
+    html: `<svg viewBox="0 0 34 44" style="width:${34 * size}px;height:${44 * size}px"><path d="M17 43C17 43 3 27 3 17a14 14 0 0 1 28 0c0 10-14 26-14 26z" fill="${fill}" stroke="#364c84" stroke-width="2.4"/><circle cx="17" cy="17" r="5.5" fill="#364c84"/></svg>`,
   });
 }
 
