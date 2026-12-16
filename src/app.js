@@ -3,7 +3,7 @@ const express = require('express');
 const path = require('path');
 const { ApiError } = require('./errors');
 const { createAuth } = require('./auth');
-const { createItems, ITEM_STATUSES, CATEGORIES } = require('./items');
+const { createItems, parseLocation, ITEM_STATUSES, CATEGORIES, CAMPUS } = require('./items');
 const { createClaims } = require('./claims');
 const { createPhotos } = require('./photos');
 const { createMessages } = require('./messages');
@@ -54,6 +54,8 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
   const api = express.Router();
   const { requireLogin, optionalLogin, requireAdmin } = auth;
 
+  api.get('/campus', (_req, res) => res.json(CAMPUS)); // 지도 중심과 허용 반경
+
   api.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
   // ---------- 인증 ----------
@@ -99,7 +101,8 @@ function createApp({ db, jwtSecret, tokenExpiresIn }) {
       secret_detail: { label: '숨긴 특징', max: 300 },
     });
     const photo = req.body.photo || null; // 사진은 선택
-    res.status(201).json(items.create(req.user, input, photo));
+    const location = parseLocation(req.body.found_lat, req.body.found_lng); // 지도 위치도 선택
+    res.status(201).json(items.create(req.user, input, photo, location));
   });
 
   api.get('/items/:id/photo', (req, res) => {
