@@ -10,6 +10,11 @@
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="/style.css">
+  <script>
+    // 다크 모드: 저장된 선택 → 없으면 기기 설정. 화면이 그려지기 전에 정해서 깜빡임을 막는다
+    document.documentElement.dataset.theme = localStorage.getItem('theme')
+      || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
 </head>
 <body>
   <div class="shell">
@@ -17,9 +22,10 @@
     <header class="topnav">
       <a href="#/" class="brand" aria-label="처음으로"><span class="mark" id="logo"></span><span><b>분실물 찾기</b><small>전북대학교</small></span></a>
       <nav id="nav" class="pills" aria-label="메뉴"></nav>
-      <div class="tools"><div class="who" id="who"></div><div id="rail-me"></div></div>
+      <div class="tools"><span id="theme-btn"></span><span id="bell"></span><div class="who" id="who"></div><div id="rail-me"></div></div>
     </header>
-    <header class="mobile-top"><a href="#/" class="brand"><span class="mark" id="logo-m"></span>분실물 찾기</a><div id="who-m"></div></header>
+    <header class="mobile-top"><a href="#/" class="brand"><span class="mark" id="logo-m"></span>분실물 찾기</a><div class="m-tools"><span id="theme-btn-m"></span><span id="bell-m"></span><div id="who-m"></div></div></header>
+    <div id="noti-panel" class="noti-panel" hidden></div>
     <div class="main">
       <div class="topbar"><div class="crumb" id="crumb"></div></div>
       <div id="app"></div>
@@ -34,6 +40,7 @@
   <script src="/js/common.js"></script>
   <script src="/js/map.js"></script>
   <script src="/js/layout.js"></script>
+  <script src="/js/notify.js"></script>
   <script src="/js/pages/list.js"></script>
   <script src="/js/pages/detail.js"></script>
   <script src="/js/pages/form.js"></script>
@@ -42,6 +49,7 @@
   <script src="/js/pages/auth.js"></script>
   <script src="/js/pages/home.js"></script>
   <script src="/js/pages/guide.js"></script>
+  <script src="/js/pages/reports.js"></script>
   <script src="/js/pages/messages.js"></script>
   <script src="/js/router.js"></script>
 </body>
