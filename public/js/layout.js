@@ -6,6 +6,7 @@ function menuItems() {
   const items = [
     { href: '#/', icon: 'map', label: '홈' },
     { href: '#/list', icon: 'grid', label: '목록' },
+    { href: '#/reports', icon: 'flag', label: '분실 신고' },
   ];
   if (user) {
     items.push({ href: '#/new', icon: 'plus', label: '등록' });
@@ -51,11 +52,19 @@ function renderLayout() {
   document.getElementById('rail-me').innerHTML = user
     ? `<a href="#" class="icon-btn" data-logout title="로그아웃" aria-label="로그아웃">${icon('logout')}</a>` : '';
 
+  // 다크 모드 버튼 (지금이 다크면 해 아이콘)
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const themeBtn = `<button class="icon-btn" data-theme-toggle aria-label="${dark ? '밝은 화면으로' : '어두운 화면으로'}" title="${dark ? '밝은 화면' : '어두운 화면'}">${icon(dark ? 'sun' : 'moon')}</button>`;
+  document.getElementById('theme-btn').innerHTML = themeBtn;
+  document.getElementById('theme-btn-m').innerHTML = themeBtn;
+  document.querySelectorAll('[data-theme-toggle]').forEach((b) => { b.onclick = toggleTheme; });
+  renderBell();
+
   document.querySelectorAll('[data-logout]').forEach((a) => {
     a.onclick = (e) => {
       e.preventDefault();
       if (!confirm('로그아웃할까요?')) return;
-      session.clear(); unread = 0; renderLayout(); go('#/', '로그아웃했습니다.');
+      session.clear(); unread = 0; notiUnread = 0; renderLayout(); go('#/', '로그아웃했습니다.');
     };
   });
 }
@@ -69,3 +78,11 @@ async function refreshUnread() {
   } catch { /* 배지는 실패해도 화면에 영향 없음 */ }
 }
 setInterval(refreshUnread, 30000);
+
+// 다크 모드 바꾸기: 브라우저에 저장해서 다음에도 유지
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('theme', next);
+  renderLayout();
+}
