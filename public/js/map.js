@@ -13,10 +13,10 @@ const KO_NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get
 function cleanStyle(style) {
   style.layers = style.layers.filter((l) => !HIDE_LAYER.test(l.id) && !(l.paint && l.paint['line-dasharray']));
   for (const l of style.layers) {
-    if (l.id === 'background') l.paint['background-color'] = '#f5f0e9';
-    if (l.id === 'water') l.paint['fill-color'] = '#d6e2ee';
-    if (l.id === 'park') l.paint['fill-color'] = '#e4ece0';
-    if (l.id === 'building') l.paint['fill-color'] = '#ebe5dc';
+    if (l.id === 'background') l.paint['background-color'] = '#f1f0ec';
+    if (l.id === 'water') l.paint['fill-color'] = '#d3dde6';
+    if (l.id === 'park') l.paint['fill-color'] = '#e6e8e1';
+    if (l.id === 'building') l.paint['fill-color'] = '#e7e5e0';
     // 이름은 한국어 우선
     const text = l.layout && l.layout['text-field'];
     if (text && !String(JSON.stringify(text)).includes('ref')) l.layout['text-field'] = KO_NAME;
@@ -46,7 +46,7 @@ function createMap(el, { zoom = 16, interactive = true } = {}) {
 }
 
 // 상태별 색의 물방울 모양 핀
-const PIN_COLORS = { STORED: '#22c55e', PENDING_HANDOVER: '#f59e0b', HANDED_OVER: '#3b82f6', DISPOSED: '#c4c9cf' };
+const PIN_COLORS = { STORED: '#22c55e', PENDING_HANDOVER: '#f59e0b', HANDED_OVER: '#7ba7d6', DISPOSED: '#c4c9cf' };
 function pinIcon(status = 'STORED', active = false) {
   const fill = PIN_COLORS[status] || PIN_COLORS.STORED;
   const size = active ? 1.25 : 1;
