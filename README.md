@@ -115,6 +115,18 @@ npm test
 
 ## JCloud 배포 (Ubuntu)
 
+### 실제 배포한 인스턴스
+
+| 항목 | 값 |
+|---|---|
+| SSH | `ssh -i 키파일.pem -p 11047 ubuntu@s.jedutools.io` |
+| 웹 서비스 | 내부 8080 → `s.jedutools.io:51047` (`.env`의 `PORT=8080`) |
+| 서비스 주소 | **http://s.jedutools.io:51047/** |
+
+같은 서버의 내부 80번 포트는 이전 프로젝트가 쓰고 있어서, 비어 있는 8080번 포트를 사용했습니다.
+
+### 배포 절차
+
 1. **Node.js 설치**
    ```bash
    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
