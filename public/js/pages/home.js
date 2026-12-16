@@ -84,7 +84,7 @@ function glowIcon(status) {
 
 // 상태 비율 도넛 그래프 (SVG 원 둘레를 나눠 그림)
 function donut(items) {
-  const parts = [['STORED', '#22c55e'], ['PENDING_HANDOVER', '#f59e0b'], ['HANDED_OVER', '#3b82f6'], ['DISPOSED', '#d1d5db']];
+  const parts = [['STORED', '#22c55e'], ['PENDING_HANDOVER', '#f59e0b'], ['HANDED_OVER', '#7ba7d6'], ['DISPOSED', '#d1d5db']];
   const total = items.length || 1;
   const R = 42; const C = 2 * Math.PI * R;
   let offset = 0;
