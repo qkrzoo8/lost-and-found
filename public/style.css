@@ -561,8 +561,8 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 [data-theme=dark] .cat.on svg.icon { color: #fff; }
 [data-theme=dark] .cat { color: #b9c7c5; }
 /* 지도: 밝은 벡터 지도를 반전해서 어둡게 (핀·카드는 그대로) */
-[data-theme=dark] .maplibregl-canvas, [data-theme=dark] .tiles-osm { filter: invert(1) hue-rotate(180deg) saturate(.5) brightness(.7) contrast(1.1); }
-[data-theme=dark] .home { background: #000; }
+[data-theme=dark] .maplibregl-canvas, [data-theme=dark] .tiles-osm { filter: invert(.86) hue-rotate(180deg) saturate(.6) brightness(1.2) contrast(.95); }
+[data-theme=dark] .home { background: #1f2626; }
 [data-theme=dark] .leaflet-control-zoom a, [data-theme=dark] .leaflet-control-attribution { background: var(--panel) !important; color: var(--text) !important; }
 [data-theme=dark] .leaflet-popup-content-wrapper, [data-theme=dark] .leaflet-popup-tip { background: var(--panel); color: var(--text); }
 
