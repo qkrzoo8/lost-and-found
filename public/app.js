@@ -52,12 +52,28 @@ function renderNav() {
 // ---------- 화면들 ----------
 async function listPage(params) {
   const status = params.get('status') || '';
-  const items = await api('GET', `/items${status ? `?status=${status}` : ''}`);
+  const category = params.get('category') || '';
+  const q = params.get('q') || '';
+  // 현재 조건 중 하나만 바꾼 주소 만들기 (필터 버튼 링크용)
+  const link = (change) => {
+    const next = new URLSearchParams({ status, category, q, ...change });
+    for (const [k, v] of [...next]) if (!v) next.delete(k);
+    return `#/?${next}`;
+  };
+  const query = new URLSearchParams({ status, category, q });
+  for (const [k, v] of [...query]) if (!v) query.delete(k);
+  const items = await api('GET', `/items?${query}`);
   const tabs = [['', '전체'], ...Object.entries(ITEM_STATUS)]
-    .map(([v, name]) => `<a href="#/?status=${v}" class="${v === status ? 'on' : ''}">${name}</a>`).join('');
+    .map(([v, name]) => `<a href="${link({ status: v })}" class="${v === status ? 'on' : ''}">${name}</a>`).join('');
   app.innerHTML = `
     <h1>분실물 목록</h1>
     ${msgBox(flash, 'ok')}
+    <form id="search" class="row" style="display:flex;margin-bottom:12px">
+      <input name="q" value="${esc(q)}" placeholder="물건 이름, 장소로 검색" style="flex:1;min-width:180px" aria-label="검색어">
+      <select name="category" aria-label="종류"><option value="">모든 종류</option>
+        ${CATEGORIES.map((c) => `<option ${c === category ? 'selected' : ''}>${c}</option>`).join('')}</select>
+      <button>검색</button>
+    </form>
     <div class="filters">${tabs}</div>
     ${items.length ? items.map((it) => `
       <a class="card row" href="#/items/${it.id}" style="color:inherit">
@@ -66,8 +82,14 @@ async function listPage(params) {
           <div class="muted">${esc(it.category)} · ${esc(it.found_place)} · ${esc(it.found_at)} 습득</div>
         </div>
         <div>${it.request_count ? `<span class="muted">신청 ${it.request_count}건</span> ` : ''}${badge(it.status, ITEM_STATUS)}</div>
-      </a>`).join('') : '<div class="card empty">해당하는 분실물이 없습니다.</div>'}`;
+      </a>`).join('') : `<div class="card empty">해당하는 분실물이 없습니다.${q || category ? ' <a href="#/">조건 지우기</a>' : ''}</div>`}`;
   flash = '';
+  const form = document.getElementById('search');
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const data = formData(form);
+    location.hash = link({ q: data.q.trim(), category: data.category });
+  };
 }
 
 async function detailPage(id) {
