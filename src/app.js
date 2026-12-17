@@ -14,6 +14,9 @@ const { createTags } = require('./tags');
 const { shareSvg } = require('./share');
 const QRCode = require('qrcode');
 
+// 회원가입을 허용하는 학교 이메일 도메인
+const SIGNUP_DOMAIN = 'campus.ac.kr';
+
 // 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
 function requireFields(body, rules) {
   const out = {};
@@ -88,6 +91,9 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
       name: { label: '이름', max: 30 },
     });
     input.email = input.email.toLowerCase();
+    // 학교 이메일로만 가입 (로그인은 시드로 만든 계정도 되도록 막지 않는다)
+    if (!input.email.endsWith(`@${SIGNUP_DOMAIN}`))
+      throw new ApiError(400, 'EMAIL_DOMAIN', `학교 이메일(@${SIGNUP_DOMAIN})로만 가입할 수 있어요.`);
     res.status(201).json(auth.signup(input));
   });
 
