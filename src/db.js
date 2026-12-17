@@ -88,6 +88,20 @@ CREATE TABLE IF NOT EXISTS lost_reports (
   closed_at   TEXT
 );
 
+-- 목격자 제보: 분실 신고를 보고 "여기서 봤어요"라고 알려 주는 글
+CREATE TABLE IF NOT EXISTS report_sightings (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  report_id  INTEGER NOT NULL REFERENCES lost_reports(id),
+  witness_id INTEGER NOT NULL REFERENCES users(id),
+  place      TEXT NOT NULL,
+  seen_at    TEXT NOT NULL,               -- 본 날짜 (YYYY-MM-DD)
+  note       TEXT NOT NULL CHECK (length(note) BETWEEN 5 AND 300),
+  lat        REAL,
+  lng        REAL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_sightings_report ON report_sightings(report_id, id);
+
 -- 허위 신청 신고: 습득자가 "내 물건에 온 신청이 수상해요"라고 알리면 관리자가 확인
 CREATE TABLE IF NOT EXISTS claim_reports (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -105,7 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_claim_reports_status ON claim_reports(status);
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id    INTEGER NOT NULL REFERENCES users(id),
-  type       TEXT NOT NULL CHECK (type IN ('CLAIM_NEW', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'MESSAGE', 'MATCH', 'TAG_FOUND')),
+  type       TEXT NOT NULL CHECK (type IN ('CLAIM_NEW', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'MESSAGE', 'MATCH', 'TAG_FOUND', 'SIGHTING')),
   title      TEXT NOT NULL,
   body       TEXT NOT NULL DEFAULT '',
   link       TEXT NOT NULL DEFAULT '',    -- 눌렀을 때 갈 화면 (#/items/3 등)
@@ -118,6 +132,8 @@ CREATE TABLE IF NOT EXISTS tags (
   owner_id   INTEGER NOT NULL REFERENCES users(id),
   code       TEXT NOT NULL UNIQUE,          -- QR 주소에 들어가는 추측하기 어려운 값
   label      TEXT NOT NULL CHECK (length(label) BETWEEN 1 AND 40),
+  category   TEXT,                          -- 사전 등록: 종류 (같은 종류 물건이 등록되면 알림)
+  features   TEXT NOT NULL DEFAULT '',      -- 사전 등록: 나만 아는 특징 (본인에게만 보임)
   status     TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -160,7 +176,7 @@ function migrate(db) {
   if (claimColumns.length && !claimColumns.includes('handover_code')) db.exec('ALTER TABLE claims ADD COLUMN handover_code TEXT');
   // 알림 종류 CHECK 에 TAG_FOUND 가 없으면 표를 새로 만들어 옮긴다 (SQLite 는 CHECK 를 고칠 수 없음)
   const noteSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'notifications'").get()?.sql;
-  if (noteSql && !noteSql.includes('TAG_FOUND')) {
+  if (noteSql && !noteSql.includes("'SIGHTING'")) {
     db.transaction(() => {
       db.exec('ALTER TABLE notifications RENAME TO notifications_old');
       db.exec(SCHEMA.slice(SCHEMA.indexOf('CREATE TABLE IF NOT EXISTS notifications'), SCHEMA.indexOf(');', SCHEMA.indexOf('CREATE TABLE IF NOT EXISTS notifications')) + 2));
@@ -168,6 +184,11 @@ function migrate(db) {
       db.exec('CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id)');
     })();
   }
+  if (!columns.includes('storage_place')) db.exec("ALTER TABLE items ADD COLUMN storage_place TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('storage_slot')) db.exec("ALTER TABLE items ADD COLUMN storage_slot TEXT NOT NULL DEFAULT ''");
+  const tagColumns = db.prepare('PRAGMA table_info(tags)').all().map((c) => c.name);
+  if (tagColumns.length && !tagColumns.includes('category')) db.exec('ALTER TABLE tags ADD COLUMN category TEXT');
+  if (tagColumns.length && !tagColumns.includes('features')) db.exec("ALTER TABLE tags ADD COLUMN features TEXT NOT NULL DEFAULT ''");
   if (claimColumns.length && !claimColumns.includes('code_attempts')) db.exec('ALTER TABLE claims ADD COLUMN code_attempts INTEGER NOT NULL DEFAULT 0');
 }
 
