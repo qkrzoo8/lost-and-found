@@ -1,6 +1,6 @@
 // 알림 종: 안 읽은 수 배지 + 눌렀을 때 펼쳐지는 알림 목록
 let notiUnread = 0;
-const NOTI_ICON = { CLAIM_NEW: 'inbox', CLAIM_APPROVED: 'check', CLAIM_REJECTED: 'x', MESSAGE: 'chat', MATCH: 'flag', TAG_FOUND: 'qr' };
+const NOTI_ICON = { CLAIM_NEW: 'inbox', CLAIM_APPROVED: 'check', CLAIM_REJECTED: 'x', MESSAGE: 'chat', MATCH: 'flag', TAG_FOUND: 'qr', SIGHTING: 'eye' };
 
 function renderBell() {
   const html = session.user

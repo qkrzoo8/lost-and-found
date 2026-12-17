@@ -132,7 +132,7 @@ function bindActions() {
   });
   // 입력이 필요한 작업 (인계 코드, 신고 이유): 폼 내용을 그대로 보낸다
   app.querySelectorAll('form[data-action-form]').forEach((form) => {
-    form.onsubmit = (e) => submit(e, () => api('POST', form.dataset.actionForm, formData(form)),
+    form.onsubmit = (e) => submit(e, () => api(form.dataset.method || 'POST', form.dataset.actionForm, formData(form)),
       form.dataset.done || '처리했습니다.');
   });
 }
