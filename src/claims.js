@@ -57,11 +57,15 @@ function createClaims(db, items, notes = { add() {} }) {
 
   function listMine(user) {
     return db.prepare(`SELECT c.*, i.title AS item_title, i.status AS item_status, i.found_place, i.category,
-             i.updated_at AS item_updated_at, EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = i.id) AS has_photo
+             i.updated_at AS item_updated_at, i.storage_place, i.storage_slot, EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = i.id) AS has_photo
       FROM claims c JOIN items i ON i.id = c.item_id WHERE c.claimant_id = ? ORDER BY c.id DESC`).all(user.id)
       // 인계 코드는 승인됐고 아직 인계 전일 때만 본인에게 보여 준다
-      .map((c) => (c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER'
-        ? { ...hideCode(c), handover_code: c.handover_code } : hideCode(c)));
+      // 보관 장소·보관함 번호도 이때만 (받으러 갈 곳)
+      .map((c) => {
+        const ready = c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER';
+        const { storage_place: place, storage_slot: slot, ...rest } = c;
+        return ready ? { ...hideCode(rest), handover_code: c.handover_code, storage_place: place, storage_slot: slot } : hideCode(rest);
+      });
   }
 
   function listForItem(itemId) {
