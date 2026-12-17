@@ -150,7 +150,7 @@ npm test
 
 | 메서드 | 경로 | 권한 | 주요 실패 |
 |---|---|---|---|
-| POST | /api/auth/signup | 누구나 | 400 입력 오류, 409 이메일 중복 |
+| POST | /api/auth/signup | 누구나 (@campus.ac.kr 이메일만, 항상 STUDENT) | 400 입력 오류·다른 도메인, 409 이메일 중복 |
 | POST | /api/auth/login | 누구나 | 401 |
 | GET | /api/me | 로그인 | 401 |
 | GET | /api/items?status=&posted= | 누구나 | 400 잘못된 상태·날짜 |
