@@ -57,6 +57,8 @@ function toItemView(row, viewer, storageDays) {
   const canSeeSecret = viewer && (viewer.role === 'ADMIN' || viewer.id === row.finder_id);
   const item = { ...row, has_photo: Boolean(row.has_photo) };
   if (!canSeeSecret) delete item.secret_detail;
+  // 보관함 번호는 관리자만 (승인된 신청자는 '내 신청'에서 따로 받음). 보관 장소 이름은 누구나
+  if (!viewer || viewer.role !== 'ADMIN') delete item.storage_slot;
   item.keep_until = keepUntil(row.found_at, storageDays);
   item.dispose_soon = row.status === 'STORED' && new Date().toISOString().slice(0, 10) > item.keep_until;
   return item;
@@ -181,13 +183,43 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
     return { days: days || null, total: points.length, points, hotspots };
   }
 
+  // 스마트 보관소: 관리자가 물건을 어느 보관 장소·몇 번 보관함에 넣었는지 기록. 끝난 물건은 바꿀 수 없음
+  function setStorage(admin, id, { place, slot }) {
+    const item = findRow(id);
+    if (item.status === 'HANDED_OVER' || item.status === 'DISPOSED')
+      throw new ApiError(409, 'ITEM_CLOSED', '인계 완료되거나 폐기된 물건은 보관 장소를 바꿀 수 없습니다.');
+    db.prepare("UPDATE items SET storage_place = ?, storage_slot = ?, updated_at = datetime('now') WHERE id = ?").run(place, slot || '', id);
+    return get(id, admin);
+  }
+
+  // 이동 경로로 찾기: 지나온 길(점 여러 개를 이은 선)에서 radiusM 안에서 주운 물건
+  // 짧은 거리라 위도·경도를 미터 평면으로 펴서 점과 선분 사이 거리를 잰다
+  function nearRoute(points, radiusM, status) {
+    const M_LAT = 111320;
+    const M_LNG = 111320 * Math.cos((points[0].lat * Math.PI) / 180);
+    const xy = (p) => ({ x: p.lng * M_LNG, y: p.lat * M_LAT });
+    const segs = points.slice(1).map((p, i) => [xy(points[i]), xy(p)]);
+    const segDist = (p, [a, b]) => {
+      const dx = b.x - a.x; const dy = b.y - a.y;
+      const len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len)) : 0;
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    };
+    const rows = db.prepare(`${SELECT_ITEM} WHERE i.found_lat IS NOT NULL ${status ? 'AND i.status = ?' : ''}`).all(...(status ? [status] : []));
+    return rows.map((row) => {
+      const p = xy({ lat: row.found_lat, lng: row.found_lng });
+      return { row, d: Math.min(...segs.map((s) => segDist(p, s))) };
+    }).filter(({ d }) => d <= radiusM).sort((a, b) => a.d - b.d)
+      .map(({ row, d }) => ({ ...view(row, null), distance_m: Math.round(d) }));
+  }
+
   // 달력: 한 달 동안 날짜별(한국 시간) 등록 수
   function calendar(month) {
     return db.prepare(`SELECT date(created_at, '+9 hours') AS date, COUNT(*) AS count FROM items
       WHERE strftime('%Y-%m', created_at, '+9 hours') = ? GROUP BY date ORDER BY date`).all(month);
   }
 
-  return { list, calendar, heatmap, get, create, listMine, handOver, dispose, findRow, setPhoto };
+  return { list, calendar, heatmap, setStorage, nearRoute, get, create, listMine, handOver, dispose, findRow, setPhoto };
 }
 
 module.exports = { createItems, parseLocation, distanceKm, keepUntil, ITEM_STATUSES, CATEGORIES, CAMPUS };
