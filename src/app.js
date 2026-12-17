@@ -164,6 +164,16 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     res.status(201).json(items.create(req.user, input, photo, location));
   });
 
+  // 글 수정 (등록자·관리자, 보관 중일 때만). 종류·날짜·숨긴 특징은 신청 판단 기준이라 고치지 않는다.
+  api.patch('/items/:id', requireLogin, (req, res) => {
+    const input = requireFields(req.body, {
+      title: { label: '물건 이름', max: 60 },
+      found_place: { label: '습득 장소', max: 100 },
+      description: { label: '공개 설명', optional: true, max: 500 },
+    });
+    res.json(items.update(req.user, idParam(req), input));
+  });
+
   api.get('/items/:id/photo', (req, res) => {
     const photo = photos.get(idParam(req));
     res.set({ 'Content-Type': photo.mime, 'Cache-Control': 'no-cache', 'Last-Modified': new Date(`${photo.updated_at}Z`).toUTCString() });
