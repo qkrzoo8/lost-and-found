@@ -15,17 +15,28 @@ async function reportsPage() {
     ${user ? `<h2>내 분실 신고 <span class="n">${mine.length}</span></h2>
       ${mine.length ? `<div class="report-list">${mine.map(myReport).join('')}</div>` : emptyBox('flag', '아직 남긴 분실 신고가 없어요.')}` : ''}
     <h2>찾고 있어요 <span class="n">${open.length}</span></h2>
-    ${open.length ? `<div class="report-grid">${open.map(reportCard).join('')}</div>` : emptyBox('flag', '지금 찾고 있는 물건이 없어요.')}`;
+    ${open.length ? `<div class="report-grid">${open.map((r) => reportCard(r, user)).join('')}</div>` : emptyBox('flag', '지금 찾고 있는 물건이 없어요.')}`;
   bindActions();
 }
 
-function reportCard(r) {
+// 다른 학생이 보는 신고 카드: "봤어요" 목격자 제보 폼 (신고자 본인에게는 안 보임)
+function reportCard(r, user) {
+  const today = todayKst();
+  const canTell = user && user.id !== r.owner_id;
   return `<div class="panel report">
     <div class="report-top"><span class="tag t-REQUESTED">${esc(r.category)}</span><small>${esc(r.lost_at)}</small></div>
     <b>${esc(r.title)}</b>
     <div class="meta">${icon('pin')}<span>${esc(r.lost_place)}</span></div>
     ${r.description ? `<p>${esc(r.description)}</p>` : ''}
-    <small class="by">${esc(r.owner_name)}님이 찾고 있어요</small>
+    <small class="by">${esc(r.owner_name)}님이 찾고 있어요${r.sighting_count ? ` · 제보 ${r.sighting_count}건` : ''}</small>
+    ${canTell ? `<details class="sighting">
+      <summary>${icon('eye')}이 물건을 봤어요</summary>
+      <form class="stack" data-action-form="/reports/${r.id}/sightings" data-done="제보했어요. 신고한 학생에게 알림이 갔어요.">
+        <label class="field">본 곳<input name="place" required maxlength="100" placeholder="예: 학생회관 2층 의자 위"></label>
+        <label class="field">본 날짜<input type="date" name="seen_at" required value="${today}" max="${today}"></label>
+        <label class="field">본 내용<textarea name="note" required minlength="5" maxlength="300" placeholder="예: 검은 지갑이 의자 위에 있었어요"></textarea></label>
+        <button class="btn small">${icon('send')}제보하기</button>
+      </form></details>` : ''}
   </div>`;
 }
 
@@ -33,7 +44,7 @@ function myReport(r) {
   const closed = r.status === 'CLOSED';
   const matches = r.matches.length
     ? `<div class="mini-rows">${r.matches.map((it) => `<a class="mini" href="#/items/${it.id}"><span class="thumb">${photoOf(it)}</span>
-        <span class="txt"><b>${esc(it.title)}</b><span>${esc(it.found_place)} · ${esc(it.found_at)}</span></span>${tag(it.status, ITEM_STATUS)}</a>`).join('')}</div>`
+        <span class="txt"><b>${esc(it.title)}</b><span>${esc(it.found_place)} · ${esc(it.found_at)}</span></span><span class="score" title="종류·이름·위치·날짜로 계산한 유사도">${it.score}%</span></a>`).join('')}</div>`
     : `<p class="sub">${closed ? '닫은 신고예요.' : '아직 비슷한 물건이 없어요. 등록되면 알림으로 알려 드릴게요.'}</p>`;
   return `<div class="panel report mine ${closed ? 'closed' : ''}">
     <div class="report-head">
@@ -41,8 +52,10 @@ function myReport(r) {
       ${closed ? '<span class="tag t-CANCELED">닫힘</span>'
         : `<button class="btn small ghost" data-action="/reports/${r.id}/close" data-done="분실 신고를 닫았어요." data-confirm="찾았거나 더 찾지 않을 건가요? 신고를 닫으면 알림이 오지 않아요.">${icon('check')}찾았어요</button>`}
     </div>
-    ${closed ? '' : `<small class="sub">비슷한 물건 ${r.matches.length}개</small>`}
+    ${closed ? '' : `<small class="sub">비슷한 물건 ${r.matches.length}개 · 유사도 높은 순</small>`}
     ${matches}
+    ${r.sightings.length ? `<small class="sub">목격자 제보 ${r.sightings.length}건</small><ul class="tag-reports">${r.sightings.map((s) =>
+      `<li><b>${esc(s.witness_name)}</b> · ${esc(s.seen_at)} · ${esc(s.place)}<br>${esc(s.note)}</li>`).join('')}</ul>` : ''}
   </div>`;
 }
 
