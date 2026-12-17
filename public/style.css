@@ -694,3 +694,9 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 .edit-box summary { cursor: pointer; font-weight: 700; display: flex; gap: 6px; align-items: center; }
 .edit-box form { margin-top: 12px; display: grid; gap: 10px; }
 .edit-box .field { margin: 0; }
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { padding-right: 52px; }
+.pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--muted, #6b7280); display: grid; place-items: center; cursor: pointer; }
+.pw-toggle:hover { background: var(--line); }
+.pw-toggle:focus-visible { outline: 2px solid var(--forest-3); outline-offset: 1px; }
+.pw-toggle svg { width: 20px; height: 20px; }
