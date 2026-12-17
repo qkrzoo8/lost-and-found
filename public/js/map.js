@@ -90,6 +90,35 @@ async function addPlaceLabels(gl) {
   });
 }
 
+// 히트맵: 분실물이 많이 나온 곳을 색 농도로. 벡터 지도가 있으면 MapLibre heatmap 레이어,
+// 없으면(OSM 대체 지도) 반투명 원을 겹쳐 그린다.
+function setHeat(map, points, on) {
+  const gl = map.gl;
+  if (gl) {
+    const apply = () => {
+      if (!gl.getSource('heat')) {
+        gl.addSource('heat', { type: 'geojson', data: { type: 'FeatureCollection', features: points.map((p) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })) } });
+        gl.addLayer({
+          id: 'heat', type: 'heatmap', source: 'heat',
+          paint: {
+            'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 12, 22, 15, 48, 17, 90],
+            'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 12, 1.2, 17, 2.4],
+            'heatmap-opacity': 0.85,
+            // 팔레트 안에서: 투명 → 터키석 → 스프링 → 코랄
+            'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
+              0, 'rgba(140,190,191,0)', 0.25, 'rgba(140,190,191,.55)', 0.55, 'rgba(223,224,195,.85)', 0.8, 'rgba(229,118,92,.9)', 1, 'rgb(196,80,56)'],
+          },
+        }, gl.getLayer('campus-places') ? 'campus-places' : undefined);
+      }
+      gl.setLayoutProperty('heat', 'visibility', on ? 'visible' : 'none');
+    };
+    if (gl.isStyleLoaded()) apply(); else gl.once('idle', apply);
+    return;
+  }
+  map._heatCircles?.forEach((c) => c.remove());
+  map._heatCircles = on ? points.map((p) => L.circle([p.lat, p.lng], { radius: 60, stroke: false, fillColor: '#e5765c', fillOpacity: 0.18 }).addTo(map)) : [];
+}
+
 function createMap(el, { zoom = 16, interactive = true } = {}) {
   const map = L.map(el, {
     center: [CAMPUS.lat, CAMPUS.lng], zoom, minZoom: 13, maxZoom: 19,
