@@ -6,7 +6,7 @@ async function myPage() {
   const ready = claims.filter((c) => c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER').length;
 
   app.innerHTML = `
-    ${pageHead('내 신청', '내 신청', '소유 신청 결과와 내가 등록한 분실물을 확인하세요.')}
+    ${pageHead('내 신청', '내 신청', '소유 신청 결과와 내가 등록한 분실물을 확인하세요.', `<a class="btn ghost" href="#/tags">${icon('qr')}QR 분실 예방 스티커</a>`)}
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
     <div class="stats">
       <div class="stat dark"><b>${waiting}</b><span>확인 기다리는 신청</span></div>
