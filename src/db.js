@@ -105,13 +105,33 @@ CREATE INDEX IF NOT EXISTS idx_claim_reports_status ON claim_reports(status);
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id    INTEGER NOT NULL REFERENCES users(id),
-  type       TEXT NOT NULL CHECK (type IN ('CLAIM_NEW', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'MESSAGE', 'MATCH')),
+  type       TEXT NOT NULL CHECK (type IN ('CLAIM_NEW', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'MESSAGE', 'MATCH', 'TAG_FOUND')),
   title      TEXT NOT NULL,
   body       TEXT NOT NULL DEFAULT '',
   link       TEXT NOT NULL DEFAULT '',    -- 눌렀을 때 갈 화면 (#/items/3 등)
   read_at    TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- QR 분실 예방 스티커: 내 물건에 붙이는 QR. 주운 사람이 찍으면 주인에게 알림이 간다
+CREATE TABLE IF NOT EXISTS tags (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id   INTEGER NOT NULL REFERENCES users(id),
+  code       TEXT NOT NULL UNIQUE,          -- QR 주소에 들어가는 추측하기 어려운 값
+  label      TEXT NOT NULL CHECK (length(label) BETWEEN 1 AND 40),
+  status     TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- QR을 찍은 사람이 남긴 "주웠어요" 기록
+CREATE TABLE IF NOT EXISTS tag_reports (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  tag_id     INTEGER NOT NULL REFERENCES tags(id),
+  finder_id  INTEGER NOT NULL REFERENCES users(id),
+  place      TEXT NOT NULL DEFAULT '',
+  message    TEXT NOT NULL CHECK (length(message) BETWEEN 5 AND 300),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_tags_owner ON tags(owner_id);
+CREATE INDEX IF NOT EXISTS idx_tag_reports_tag ON tag_reports(tag_id, id);
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_reports_status ON lost_reports(status, category);
@@ -138,6 +158,16 @@ function migrate(db) {
   if (!columns.includes('found_lng')) db.exec('ALTER TABLE items ADD COLUMN found_lng REAL');
   const claimColumns = db.prepare('PRAGMA table_info(claims)').all().map((c) => c.name);
   if (claimColumns.length && !claimColumns.includes('handover_code')) db.exec('ALTER TABLE claims ADD COLUMN handover_code TEXT');
+  // 알림 종류 CHECK 에 TAG_FOUND 가 없으면 표를 새로 만들어 옮긴다 (SQLite 는 CHECK 를 고칠 수 없음)
+  const noteSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'notifications'").get()?.sql;
+  if (noteSql && !noteSql.includes('TAG_FOUND')) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE notifications RENAME TO notifications_old');
+      db.exec(SCHEMA.slice(SCHEMA.indexOf('CREATE TABLE IF NOT EXISTS notifications'), SCHEMA.indexOf(');', SCHEMA.indexOf('CREATE TABLE IF NOT EXISTS notifications')) + 2));
+      db.exec('INSERT INTO notifications SELECT * FROM notifications_old; DROP TABLE notifications_old;');
+      db.exec('CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id)');
+    })();
+  }
   if (claimColumns.length && !claimColumns.includes('code_attempts')) db.exec('ALTER TABLE claims ADD COLUMN code_attempts INTEGER NOT NULL DEFAULT 0');
 }
 
