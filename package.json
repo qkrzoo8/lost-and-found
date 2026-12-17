@@ -16,7 +16,8 @@
     "test": "jest --runInBand"
   },
   "jest": {
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "roots": ["<rootDir>/tests"]
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
