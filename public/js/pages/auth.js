@@ -11,11 +11,11 @@ function authPage(mode) {
       </div>
       <div class="form">
         <h1>${signup ? '회원가입' : '로그인'}</h1>
-        <p class="sub" style="margin-bottom:26px">${signup ? '학교 이메일로 가입하고 잃어버린 물건을 찾아보세요.' : '로그인하고 분실물을 등록하거나 소유 신청을 보내세요.'}</p>
+        <p class="sub" style="margin-bottom:26px">${signup ? '학교 이메일(@campus.ac.kr)로 가입하고 잃어버린 물건을 찾아보세요.' : '로그인하고 분실물을 등록하거나 소유 신청을 보내세요.'}</p>
         <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
         <form id="auth-form" class="stack">
           ${signup ? '<label class="field">이름<input name="name" required maxlength="30" autocomplete="name"></label>' : ''}
-          <label class="field">이메일<input type="email" name="email" required autocomplete="email" placeholder="you@jbnu.ac.kr"></label>
+          <label class="field">이메일<input type="email" name="email" required autocomplete="email" placeholder="you@campus.ac.kr"${signup ? ' pattern="[^@\\s]+@campus\\.ac\\.kr" title="@campus.ac.kr 이메일만 가입할 수 있어요"' : ''}></label>
           <label class="field">비밀번호 ${signup ? '<span class="hint">8자 이상</span>' : ''}
             <input type="password" name="password" required ${signup ? 'minlength="8"' : ''} autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
           <button class="btn" type="submit">${signup ? '가입하기' : '로그인'}</button>
