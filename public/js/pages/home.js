@@ -23,7 +23,10 @@ async function homePage() {
         <button type="button" data-mode="full" title="카드 크게">${icon('expand')}<span>크게</span></button>
         <button type="button" data-mode="compact" title="카드 작게">${icon('shrink')}<span>작게</span></button>
         <button type="button" data-mode="hidden" title="카드 숨기기">${icon('eyeOff')}<span>숨기기</span></button>
+        <span class="ctl-sep" aria-hidden="true"></span>
+        <button type="button" id="heat-btn" aria-pressed="false" title="분실물이 많이 나온 곳 보기">${icon('flame')}<span>히트맵</span></button>
       </div>
+      <div class="heat-legend" id="heat-legend" hidden></div>
 
       <div class="float left">
         <div class="card hello">
@@ -73,13 +76,28 @@ async function homePage() {
   }));
   if (placed.length) map.fitBounds(L.latLngBounds(placed.map((it) => [it.found_lat, it.found_lng])).pad(0.6), { maxZoom: 17 });
 
+  // 히트맵 버튼: 점 대신 많이 나온 곳을 색 농도로 보여 주고, 많이 주운 장소 순위를 띄운다
+  let heat = null;
+  const heatBtn = document.getElementById('heat-btn');
+  const legend = document.getElementById('heat-legend');
+  heatBtn.onclick = async () => {
+    const on = heatBtn.getAttribute('aria-pressed') !== 'true';
+    heatBtn.setAttribute('aria-pressed', String(on));
+    if (on && !heat) heat = await api('GET', '/items/heatmap');
+    setHeat(map, heat?.points || [], on);
+    for (const { marker } of markers) { if (on) marker.remove(); else marker.addTo(map); }
+    legend.hidden = !on;
+    if (on) legend.innerHTML = `<b>많이 주운 곳</b>${heat.hotspots.slice(0, 3).map((h, i) =>
+      `<span><em>${i + 1}</em>${esc(h.place)} <small>${h.count}건</small></span>`).join('')}<div class="heat-bar"><small>적음</small><i></i><small>많음</small></div>`;
+  };
+
   // 카드 크기 버튼: 크게·작게·숨기기. 고른 값은 브라우저에 저장해 새로고침해도 유지
   const home = document.querySelector('.home');
   const syncCtl = () => document.querySelectorAll('.panel-ctl button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.mode === home.dataset.panels));
   });
   syncCtl();
-  document.querySelectorAll('.panel-ctl button').forEach((b) => {
+  document.querySelectorAll('.panel-ctl button[data-mode]').forEach((b) => {
     b.onclick = () => {
       // 숨긴 상태에서 숨기기를 한 번 더 누르면 다시 보이기
       const mode = b.dataset.mode === 'hidden' && home.dataset.panels === 'hidden' ? 'full' : b.dataset.mode;
