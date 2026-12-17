@@ -48,7 +48,7 @@ function photoOf(item) {
 
 // 화면 위쪽 경로 표시(PC) 바꾸기
 function setCrumb(...parts) {
-  document.getElementById('crumb').innerHTML = ['<a href="#/">분실물 찾기</a>', ...parts.slice(0, -1), `<b>${esc(parts[parts.length - 1])}</b>`]
+  document.getElementById('crumb').innerHTML = ['<a href="#/">대동분실지도</a>', ...parts.slice(0, -1), `<b>${esc(parts[parts.length - 1])}</b>`]
     .join(` ${icon('chevron')} `);
 }
 
