@@ -39,6 +39,7 @@ async function detailPage(id) {
               <input type="file" id="photo-change" accept="image/jpeg,image/png,image/webp" hidden></label></div>` : ''}
       </div>
     </section>
+    ${timelineBox(item)}
     ${claimForm(item, user, isFinder)}
     ${isAdmin || isFinder ? claimList(item, claims, isAdmin) : ''}`;
 
@@ -120,4 +121,17 @@ function claimList(item, claims, isAdmin) {
           </details>` : ''}
       </div>`).join('') : emptyBox('inbox', '아직 신청이 없습니다.')}
     ${handover || dispose ? `<div class="actions" style="margin-top:16px">${handover}${dispose}</div>` : ''}`;
+}
+
+// 반환 진행 기록: 주움 → 등록 → 소유 신청 → 주인 확인 → 주인에게 돌아감 (또는 폐기)
+function timelineBox(item) {
+  if (!item.timeline) return '';
+  const last = item.timeline.filter((t) => t.done).at(-1);
+  return `
+    <div class="panel timeline">
+      <h3>반환 진행</h3>
+      <ol class="steps" style="grid-template-columns:repeat(${item.timeline.length},1fr)">
+        ${item.timeline.map((t) => `<li class="${t.done ? 'done' : ''}${t === last ? ' now' : ''}"><span></span>${esc(t.label)}<small>${t.at ? esc(String(t.at).slice(5, 10).replace('-', '.')) : ''}</small></li>`).join('')}
+      </ol>
+    </div>`;
 }
