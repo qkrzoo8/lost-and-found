@@ -45,6 +45,7 @@ async function detailPage(id) {
       <button type="button" class="btn ghost" id="share-btn">${icon('share')}공유 이미지 만들기</button>
       ${isAdmin && !['HANDED_OVER', 'DISPOSED'].includes(item.status) ? storageForm(item) : ''}
     </div>
+    ${(isFinder || isAdmin) && item.status === 'STORED' ? editForm(item) : ''}
     ${claimForm(item, user, isFinder)}
     ${isAdmin || isFinder ? claimList(item, claims, isAdmin) : ''}`;
 
@@ -65,6 +66,18 @@ async function detailPage(id) {
   };
   document.getElementById('share-btn').onclick = () => shareImage(item).catch((err) => showError(err.message));
   bindActions();
+}
+
+// 글 수정: 보관 중일 때만 (서버도 같은 조건을 검사)
+function editForm(item) {
+  return `<details class="edit-box"><summary>${icon('edit')}글 수정</summary>
+    <form data-action-form="/items/${item.id}" data-method="PATCH" data-done="수정했어요.">
+      <label class="field">물건 이름<input name="title" required maxlength="60" value="${esc(item.title)}"></label>
+      <label class="field">습득 장소<input name="found_place" required maxlength="100" value="${esc(item.found_place)}"></label>
+      <label class="field">공개 설명<textarea name="description" maxlength="500" rows="3">${esc(item.description || '')}</textarea></label>
+      <p class="sub">종류·습득 날짜·숨긴 특징은 소유 확인 기준이라 바꿀 수 없어요. 주인이 확인되면 수정이 잠겨요.</p>
+      <button class="btn">저장</button>
+    </form></details>`;
 }
 
 // 스마트 보관소: 관리자가 보관 장소와 보관함 번호를 기록
