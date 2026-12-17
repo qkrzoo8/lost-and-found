@@ -26,7 +26,7 @@ async function listPage(params) {
   app.innerHTML = `
     ${msgBox(takeFlash(), 'ok')}
     ${pageHead('분실물 목록', '분실물 목록', `지금까지 ${every.length}건이 등록됐어요. 보관 중 ${count('STORED')}건, 인계 대기 ${count('PENDING_HANDOVER')}건.`,
-      user ? `<a class="btn" href="#/new">${icon('plus')}주운 물건 등록</a>` : '')}
+      `<div class="row-btns"><a class="btn ghost" href="#/route">${icon('route')}이동 경로로 찾기</a>${user ? `<a class="btn" href="#/new">${icon('plus')}주운 물건 등록</a>` : ''}</div>`)}
     <form id="search" class="toolbar" role="search">
       <label class="search">${icon('search')}<input name="q" value="${esc(q)}" placeholder="물건 이름, 장소로 검색" aria-label="검색어"></label>
       <select name="category" class="select" aria-label="종류">

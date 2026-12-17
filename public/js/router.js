@@ -14,6 +14,7 @@ async function route() {
     if (itemMatch) await detailPage(itemMatch[1]);
     else if (tagMatch) await tagScanPage(tagMatch[1]);
     else if (path === '/tags') await tagsPage();
+    else if (path === '/route') routePage();
     else if (chatMatch) await messagesPage(chatMatch[1]);
     else if (path === '/list') await listPage(params);
     else if (path === '/new') newItemPage();
