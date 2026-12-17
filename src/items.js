@@ -34,6 +34,17 @@ const SELECT_ITEM = `
          EXISTS (SELECT 1 FROM item_photos p WHERE p.item_id = i.id) AS has_photo
   FROM items i JOIN users u ON u.id = i.finder_id`;
 
+// 학교 캠퍼스 안내도 건물 목록 (화면 지도와 같은 파일)
+const CAMPUS_PLACES = require('../public/places.json');
+function nearestPlace(p, maxKm = 0.15) {
+  let best = null;
+  for (const c of CAMPUS_PLACES) {
+    const d = distanceKm(p, c);
+    if (d <= maxKm && (!best || d < best.d)) best = { name: c.name, d };
+  }
+  return best?.name ?? null;
+}
+
 // 보관 기한: 주운 날부터 storageDays 일. 지나도 보관 중이면 '폐기 예정'으로 표시 (서버에서 계산)
 function keepUntil(foundAt, storageDays) {
   const d = new Date(`${foundAt}T00:00:00Z`);
@@ -81,6 +92,7 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
   function get(id, viewer) {
     const item = view(findRow(id), viewer);
     // 로그인한 사용자에게는 내 신청 상태도 알려 준다 (화면에서 신청 폼 대신 결과를 보여 주려고)
+    item.timeline = timeline(item);
     if (viewer)
       item.my_claim = db.prepare('SELECT id, status FROM claims WHERE item_id = ? AND claimant_id = ?').get(id, viewer.id) || null;
     return item;
@@ -134,13 +146,48 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
     return get(id, user);
   }
 
+  // 반환 진행 기록: 주움 → 등록 → 소유 신청 → 주인 확인 → 인계 완료(또는 폐기). 누구에게나 보이는 정보만 쓴다.
+  function timeline(item) {
+    const claim = db.prepare('SELECT MIN(created_at) AS at, COUNT(*) AS n FROM claims WHERE item_id = ?').get(item.id);
+    const approved = db.prepare("SELECT decided_at FROM claims WHERE item_id = ? AND status = 'APPROVED'").get(item.id);
+    const disposed = item.status === 'DISPOSED';
+    return [
+      { step: 'FOUND', label: '주움', at: item.found_at },
+      { step: 'POSTED', label: '등록', at: item.created_at },
+      { step: 'CLAIMED', label: claim.n ? `소유 신청 ${claim.n}건` : '소유 신청', at: claim.at },
+      ...(disposed ? [] : [{ step: 'APPROVED', label: '주인 확인', at: approved?.decided_at ?? null }]),
+      disposed ? { step: 'DISPOSED', label: '폐기', at: item.closed_at }
+        : { step: 'HANDED_OVER', label: '주인에게 돌아감', at: item.status === 'HANDED_OVER' ? item.closed_at : null },
+    ].map((t) => ({ ...t, done: t.at != null }));
+  }
+
+  // 히트맵: 위치가 있는 물건의 좌표와, 많이 주운 장소 순위. days 를 주면 최근 그 기간만.
+  // 좌표와 장소 이름만 돌려주고 물건 내용은 넣지 않는다.
+  function heatmap(days) {
+    const since = days ? "AND created_at > datetime('now', ?)" : '';
+    const args = days ? [`-${days} days`] : [];
+    const points = db.prepare(`SELECT found_lat AS lat, found_lng AS lng FROM items
+      WHERE found_lat IS NOT NULL ${since}`).all(...args);
+    // 많이 주운 곳: 좌표가 있으면 가장 가까운 캠퍼스 건물(150m 안)로, 없으면 적힌 장소 이름으로 묶는다
+    // ("중앙도서관 1층 로비"와 "중앙도서관 2층 열람실"을 같은 곳으로 세기 위해)
+    const rows = db.prepare(`SELECT found_place, found_lat, found_lng FROM items WHERE 1 = 1 ${since}`).all(...args);
+    const counts = new Map();
+    for (const r of rows) {
+      const place = (r.found_lat != null && nearestPlace({ lat: r.found_lat, lng: r.found_lng })) || r.found_place;
+      counts.set(place, (counts.get(place) || 0) + 1);
+    }
+    const hotspots = [...counts].map(([place, count]) => ({ place, count }))
+      .sort((a, b) => b.count - a.count || a.place.localeCompare(b.place)).slice(0, 5);
+    return { days: days || null, total: points.length, points, hotspots };
+  }
+
   // 달력: 한 달 동안 날짜별(한국 시간) 등록 수
   function calendar(month) {
     return db.prepare(`SELECT date(created_at, '+9 hours') AS date, COUNT(*) AS count FROM items
       WHERE strftime('%Y-%m', created_at, '+9 hours') = ? GROUP BY date ORDER BY date`).all(month);
   }
 
-  return { list, calendar, get, create, listMine, handOver, dispose, findRow, setPhoto };
+  return { list, calendar, heatmap, get, create, listMine, handOver, dispose, findRow, setPhoto };
 }
 
 module.exports = { createItems, parseLocation, distanceKm, keepUntil, ITEM_STATUSES, CATEGORIES, CAMPUS };
