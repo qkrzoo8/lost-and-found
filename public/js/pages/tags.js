@@ -6,11 +6,13 @@ async function tagsPage() {
   const tags = await api('GET', '/my/tags');
   const active = tags.filter((t) => t.status === 'ACTIVE');
   app.innerHTML = `
-    ${pageHead('QR 스티커', 'QR 분실 예방 스티커', '자주 들고 다니는 물건에 QR을 붙여 두세요. 누가 주워서 찍으면 내 이름이나 연락처를 알리지 않고 바로 알림이 와요.')}
+    ${pageHead('내 물품', '나의 물품 사전 등록', '자주 들고 다니는 물건을 미리 등록하세요. 같은 종류의 비슷한 물건이 들어오면 알림이 오고, QR 스티커를 붙여 두면 주운 사람이 찍어서 바로 알려 줄 수 있어요(내 이름·연락처는 보이지 않아요).')}
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
     <form class="panel tag-new" data-action-form="/tags" data-done="QR 스티커를 만들었어요. 인쇄해서 물건에 붙이세요.">
-      <label class="field">물건 이름<input name="label" required maxlength="40" placeholder="예: 파란 텀블러, 노트북"></label>
-      <button class="btn">${icon('qr')}QR 만들기</button>
+      <label class="field">물건 이름<input name="label" required maxlength="40" placeholder="예: 파란 텀블러, 에어팟 프로"></label>
+      <label class="field" style="flex:0 0 150px">종류<select name="category"><option value="">고르지 않음</option>${CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+      <label class="field">나만 아는 특징 <span class="hint">나에게만 보여요</span><input name="features" maxlength="200" placeholder="예: 케이스에 고양이 스티커"></label>
+      <button class="btn">${icon('qr')}등록하고 QR 만들기</button>
     </form>
     <h2>내 스티커 <span class="n">${active.length}</span></h2>
     ${tags.length ? `<div class="tag-grid">${tags.map(tagCard).join('')}</div>`
@@ -26,7 +28,8 @@ function tagCard(t) {
       <img src="/api/t/${encodeURIComponent(t.code)}/qr.svg" alt="${esc(t.label)} QR 코드" width="120" height="120">
       <div class="tag-body">
         <strong>${esc(t.label)}</strong>
-        <span class="sub" style="font-size:12.5px">${on ? '켜짐' : '꺼짐'} · ${esc(t.created_at.slice(0, 10))} 만듦</span>
+        <span class="sub" style="font-size:12.5px">${on ? '켜짐' : '꺼짐'}${t.category ? ` · ${esc(t.category)}` : ''} · ${esc(t.created_at.slice(0, 10))} 등록</span>
+        ${t.features ? `<span class="sub" style="font-size:12.5px">${icon('lock')} ${esc(t.features)}</span>` : ''}
         ${t.reports.length ? `<ul class="tag-reports">${t.reports.map((r) => `<li><b>${esc(r.finder_name)}</b> · ${esc(r.created_at.slice(5, 16))}${r.place ? ` · ${esc(r.place)}` : ''}<br>${esc(r.message)}</li>`).join('')}</ul>`
           : '<span class="sub" style="font-size:12.5px">아직 주웠다는 알림이 없어요.</span>'}
         ${on ? `<div class="row-btns"><button type="button" class="btn small" data-print="${esc(t.code)}" data-label="${esc(t.label)}">인쇄</button>
