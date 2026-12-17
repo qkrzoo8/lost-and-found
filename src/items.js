@@ -137,6 +137,18 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
   const dispose = (admin, id) =>
     closeItem(admin, id, 'STORED', 'DISPOSED', '보관 중인 물건만 폐기할 수 있습니다.');
 
+  // 글 수정: 등록자 본인 또는 관리자, 보관 중(STORED)일 때만.
+  // 주인이 확인된 뒤(인계 대기)에 내용이 바뀌면 신청자가 본 정보와 달라지므로 막는다.
+  function update(user, id, input) {
+    const item = findRow(id);
+    if (user.role !== 'ADMIN' && user.id !== item.finder_id)
+      throw new ApiError(403, 'NOT_YOUR_ITEM', '등록자 본인만 수정할 수 있습니다.');
+    const result = db.prepare(`UPDATE items SET title = ?, found_place = ?, description = ?, updated_at = datetime('now')
+      WHERE id = ? AND status = 'STORED'`).run(input.title, input.found_place, input.description ?? null, id);
+    if (result.changes === 0) throw new ApiError(409, 'ITEM_NOT_EDITABLE', '보관 중인 물건만 수정할 수 있습니다.');
+    return get(id, user);
+  }
+
   // 사진 바꾸기: 등록자 본인 또는 관리자, 보관 중·인계 대기일 때만
   function setPhoto(user, id, photoDataUrl) {
     const item = findRow(id);
@@ -219,7 +231,7 @@ function createItems(db, photos, { storageDays = 60, onCreate = () => {} } = {})
       WHERE strftime('%Y-%m', created_at, '+9 hours') = ? GROUP BY date ORDER BY date`).all(month);
   }
 
-  return { list, calendar, heatmap, setStorage, nearRoute, get, create, listMine, handOver, dispose, findRow, setPhoto };
+  return { list, calendar, heatmap, setStorage, nearRoute, get, create, update, listMine, handOver, dispose, findRow, setPhoto };
 }
 
 module.exports = { createItems, parseLocation, distanceKm, keepUntil, ITEM_STATUSES, CATEGORIES, CAMPUS };
