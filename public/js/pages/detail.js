@@ -18,6 +18,7 @@ async function detailPage(id) {
           <h1>${esc(item.title)}</h1>
           <div class="meta">${icon('pin')}<span>${esc(item.found_place)}</span></div>
           <div class="meta">${icon('calendar')}<span>${postedAt(item.created_at)} 등록</span></div>
+          ${item.storage_place ? `<div class="meta">${icon('box')}<span>보관: ${esc(item.storage_place)}${item.storage_slot ? ` · ${esc(item.storage_slot)}번 보관함` : ''}</span></div>` : ''}
         </div>
         <div class="facts">
           <div><small>종류</small><b>${esc(item.category)}</b></div>
@@ -40,6 +41,10 @@ async function detailPage(id) {
       </div>
     </section>
     ${timelineBox(item)}
+    <div class="detail-tools">
+      <button type="button" class="btn ghost" id="share-btn">${icon('share')}공유 이미지 만들기</button>
+      ${isAdmin && !['HANDED_OVER', 'DISPOSED'].includes(item.status) ? storageForm(item) : ''}
+    </div>
     ${claimForm(item, user, isFinder)}
     ${isAdmin || isFinder ? claimList(item, claims, isAdmin) : ''}`;
 
@@ -58,7 +63,35 @@ async function detailPage(id) {
       go(location.hash, '사진을 바꿨습니다.');
     } catch (err) { showError(err.message); }
   };
+  document.getElementById('share-btn').onclick = () => shareImage(item).catch((err) => showError(err.message));
   bindActions();
+}
+
+// 스마트 보관소: 관리자가 보관 장소와 보관함 번호를 기록
+const STORAGE_PLACES = ['학생지원팀 분실물 보관함', '중앙도서관 안내데스크', '학생회관 분실물 보관함', '단과대학 행정실'];
+function storageForm(item) {
+  return `<form class="storage-form" data-action-form="/admin/items/${item.id}/storage" data-method="PUT" data-done="보관 장소를 기록했어요.">
+    <label class="field">보관 장소<input name="place" required maxlength="60" list="storage-places" value="${esc(item.storage_place || '')}" placeholder="보관 장소"></label>
+    <datalist id="storage-places">${STORAGE_PLACES.map((p) => `<option value="${p}">`).join('')}</datalist>
+    <label class="field" style="max-width:120px">보관함 번호<input name="slot" maxlength="10" value="${esc(item.storage_slot || '')}" placeholder="예: A-12"></label>
+    <button class="btn">${icon('box')}보관 기록</button>
+  </form>`;
+}
+
+// 공유 이미지: 서버가 만든 SVG 카드를 PNG 로 바꿔서, 휴대폰이면 공유 창, PC 면 내려받기
+async function shareImage(item) {
+  const svg = await (await fetch(`/api/items/${item.id}/share.svg`)).text();
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  const img = new Image();
+  await new Promise((ok, fail) => { img.onload = ok; img.onerror = () => fail(new Error('이미지를 만들지 못했어요.')); img.src = url; });
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 });
+  canvas.getContext('2d').drawImage(img, 0, 0);
+  URL.revokeObjectURL(url);
+  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
+  const file = new File([blob], `분실물-${item.id}.png`, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: item.title });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
+  a.click();
 }
 
 // 왼쪽 패널 맨 아래: 지금 상태와 할 수 있는 일
