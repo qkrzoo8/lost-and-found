@@ -2,7 +2,7 @@
   "name": "lost-and-found",
   "version": "1.0.0",
   "private": true,
-  "description": "캠퍼스 분실물 찾기 웹서비스 (웹서비스설계 Term Project)",
+  "description": "대동분실지도: 전북대 캠퍼스 분실물 지도 웹서비스 (웹서비스설계 Term Project)",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"

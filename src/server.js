@@ -13,7 +13,7 @@ const app = createApp({
 
 const port = Number(process.env.PORT || 8000);
 const host = process.env.HOST || '127.0.0.1';
-const server = app.listen(port, host, () => console.log(`분실물 찾기 서버: http://${host}:${port}`));
+const server = app.listen(port, host, () => console.log(`대동분실지도 서버: http://${host}:${port}`));
 
 // systemctl stop/restart 때 DB를 닫고 종료
 for (const signal of ['SIGTERM', 'SIGINT'])
