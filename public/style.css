@@ -635,3 +635,38 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 .cal-grid .sel { background: var(--forest); color: #fff; }
 .cal-chip svg.icon { width: 14px; height: 14px; }
 @media (max-width: 900px) { .cal-panel { max-width: none; } .cal-btn { height: 46px; flex: 1; justify-content: center; } }
+
+/* 히트맵 버튼과 범례 */
+.panel-ctl .ctl-sep { width: 1px; margin: 6px 2px; background: var(--line); }
+.heat-legend { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 600; display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(10px); font-size: 13px; white-space: nowrap; }
+.heat-legend[hidden] { display: none; }
+.heat-legend em { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 5px; border-radius: 50%; background: var(--coral); color: #fff; font-size: 11px; font-weight: 700; }
+.heat-legend small { color: var(--muted); }
+.heat-bar { display: flex; align-items: center; gap: 6px; }
+.heat-bar i { width: 70px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(140,190,191,.4), #dfe0c3, #e5765c, #c45038); }
+@media (max-width: 720px) { .heat-legend { position: static; transform: none; order: 1; justify-self: center; flex-wrap: wrap; white-space: normal; } }
+
+/* 반환 진행 */
+.timeline { margin-top: 18px; padding: 18px 22px; }
+.timeline h3 { margin: 0 0 6px; font-size: 15px; }
+.timeline .steps { font-size: 12.5px; }
+.timeline .steps small { font-weight: 400; color: var(--muted); font-size: 11px; min-height: 13px; }
+
+/* QR 분실 예방 스티커 */
+.tag-new { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.tag-new .field { flex: 1; min-width: 220px; }
+.tag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.tag-card { display: flex; gap: 16px; padding: 16px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); }
+.tag-card img { width: 120px; height: 120px; border-radius: 10px; background: #fff; padding: 6px; flex: none; }
+.tag-card.off { opacity: .55; }
+.tag-card.off img { filter: grayscale(1); }
+.tag-body { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.tag-reports { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
+.tag-reports li { padding: 8px 10px; border-radius: 12px; background: var(--sky-soft); }
+.row-btns { display: flex; gap: 6px; }
+.tag-scan { max-width: 520px; margin: 24px auto; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.tag-scan form { width: 100%; text-align: left; }
+.tag-scan h1 { margin: 0; }
+.mark-big { width: 64px; height: 64px; border-radius: 20px; background: var(--forest); color: #fff; display: grid; place-items: center; }
+.mark-big svg { width: 34px; height: 34px; stroke-width: 2; }
+.mark-big .logo-dot { fill: var(--coral); stroke: var(--coral); }
