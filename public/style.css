@@ -670,3 +670,23 @@ label.field .hint { font-weight: 400; color: var(--muted); }
 .mark-big { width: 64px; height: 64px; border-radius: 20px; background: var(--forest); color: #fff; display: grid; place-items: center; }
 .mark-big svg { width: 34px; height: 34px; stroke-width: 2; }
 .mark-big .logo-dot { fill: var(--coral); stroke: var(--coral); }
+
+/* 유사도·거리 배지 */
+.score { margin-left: auto; flex: none; padding: 3px 9px; border-radius: 999px; background: var(--coral); color: #fff; font-size: 12px; font-weight: 700; }
+/* 목격자 제보 */
+.sighting { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.sighting summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--forest-3); }
+.sighting summary svg { width: 15px; height: 15px; }
+.sighting form { margin-top: 10px; }
+/* 상세 아래 도구: 공유 이미지, 보관 기록 */
+.detail-tools { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.storage-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-left: auto; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); }
+.storage-form .field { margin: 0; }
+/* 이동 경로로 찾기 */
+.route-wrap { display: grid; grid-template-columns: 1fr 360px; gap: 16px; align-items: start; }
+.route-map { height: 560px; }
+.route-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13.5px; }
+.route-bar #route-count { flex: 1; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.route-bar svg { width: 16px; height: 16px; }
+.route-result h3 { margin: 0 0 10px; font-size: 15px; }
+@media (max-width: 900px) { .route-wrap { grid-template-columns: 1fr; } .route-map { height: 420px; } }
