@@ -17,12 +17,25 @@ function authPage(mode) {
           ${signup ? '<label class="field">이름<input name="name" required maxlength="30" autocomplete="name"></label>' : ''}
           <label class="field">이메일<input type="email" name="email" required autocomplete="email" placeholder="you@campus.ac.kr"${signup ? ' pattern="[^@\\s]+@campus\\.ac\\.kr" title="@campus.ac.kr 이메일만 가입할 수 있어요"' : ''}></label>
           <label class="field">비밀번호 ${signup ? '<span class="hint">8자 이상</span>' : ''}
-            <input type="password" name="password" required ${signup ? 'minlength="8"' : ''} autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
+            <span class="pw-wrap"><input type="password" name="password" id="pw" required ${signup ? 'minlength="8"' : ''} autocomplete="${signup ? 'new-password' : 'current-password'}">
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-label="비밀번호 보기" aria-pressed="false" title="비밀번호 보기">${icon('eye')}</button></span></label>
           <button class="btn" type="submit">${signup ? '가입하기' : '로그인'}</button>
           <p class="sub" style="text-align:center;margin:0">${signup ? '이미 계정이 있나요? <a class="link" href="#/login">로그인</a>' : '처음인가요? <a class="link" href="#/signup">회원가입</a>'}</p>
         </form>
       </div>
     </section>`;
+  // 비밀번호 보기/숨기기: 입력 칸의 type 만 바꾼다 (서버로 가는 값은 같음)
+  const pw = document.getElementById('pw');
+  const toggle = document.getElementById('pw-toggle');
+  toggle.onclick = () => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    toggle.innerHTML = icon(show ? 'eyeOff' : 'eye');
+    toggle.setAttribute('aria-pressed', String(show));
+    toggle.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+    toggle.title = toggle.getAttribute('aria-label');
+    pw.focus();
+  };
   const form = document.getElementById('auth-form');
   form.onsubmit = (e) => submit(e, async () => {
     const body = formData(form);
