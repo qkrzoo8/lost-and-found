@@ -11,6 +11,7 @@ const { createNotifications } = require('./notifications');
 const { createReports } = require('./reports');
 const { createStats } = require('./stats');
 const { createTags } = require('./tags');
+const { shareSvg } = require('./share');
 const QRCode = require('qrcode');
 
 // 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
@@ -53,11 +54,11 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
   const photos = createPhotos(db);
   const notes = createNotifications(db);
   const reports = createReports(db, notes);
-  const items = createItems(db, photos, { storageDays, onCreate: (item) => reports.notifyMatches(item) });
+  const tags = createTags(db, notes);
+  const items = createItems(db, photos, { storageDays, onCreate: (item) => { reports.notifyMatches(item); tags.notifyMatches(item); } });
   const claims = createClaims(db, items, notes);
   const messages = createMessages(db, notes);
   const stats = createStats(db);
-  const tags = createTags(db, notes);
 
   const app = express();
   app.disable('x-powered-by');
@@ -125,6 +126,27 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     if (days !== null && (!Number.isInteger(days) || days < 1 || days > 365))
       throw new ApiError(400, 'INVALID_DAYS', '기간은 1~365일 사이의 정수여야 합니다.');
     res.json(items.heatmap(days));
+  });
+  // 이동 경로로 찾기: points 2~50개(전북대 3km 안), radius_m 30~300 (기본 100), status 생략하면 보관 중만
+  api.post('/items/route-search', (req, res) => {
+    const raw = req.body?.points;
+    if (!Array.isArray(raw) || raw.length < 2 || raw.length > 50)
+      throw new ApiError(400, 'INVALID_ROUTE', '경로는 점 2~50개로 그려 주세요.');
+    const points = raw.map((p) => parseLocation(p?.lat, p?.lng) || (() => { throw new ApiError(400, 'INVALID_ROUTE', '경로 좌표가 비어 있습니다.'); })());
+    const radius = req.body.radius_m === undefined ? 100 : Number(req.body.radius_m);
+    if (!Number.isInteger(radius) || radius < 30 || radius > 300)
+      throw new ApiError(400, 'INVALID_RADIUS', '찾는 거리는 30~300m 사이의 정수여야 합니다.');
+    const status = req.body.status === 'ALL' ? null : (req.body.status || 'STORED');
+    if (status && !ITEM_STATUSES.includes(status)) throw new ApiError(400, 'INVALID_STATUS', '잘못된 상태입니다.');
+    res.json(items.nearRoute(points, radius, status));
+  });
+  // 공유 이미지(SVG): 사진·이름·장소·날짜와 상세 화면 QR. 숨긴 특징은 넣지 않는다
+  api.get('/items/:id/share.svg', async (req, res, next) => {
+    try {
+      const item = items.findRow(idParam(req));
+      const photo = db.prepare('SELECT mime, data FROM item_photos WHERE item_id = ?').get(item.id);
+      res.type('image/svg+xml').send(await shareSvg(item, photo, `${req.protocol}://${req.get('host')}/#/items/${item.id}`));
+    } catch (err) { next(err); }
   });
   api.get('/items/:id', optionalLogin, (req, res) => res.json(items.get(idParam(req), req.user)));
 
@@ -198,13 +220,29 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     const location = parseLocation(req.body.lost_lat, req.body.lost_lng);
     res.status(201).json(reports.create(req.user, input, location));
   });
+  // 목격자 제보
+  api.post('/reports/:id/sightings', requireLogin, (req, res) => {
+    const input = requireFields(req.body, {
+      place: { label: '본 곳', max: 100 },
+      seen_at: { label: '본 날짜', pattern: /^\d{4}-\d{2}-\d{2}$/ },
+      note: { label: '제보 내용', min: 5, max: 300 },
+    });
+    if (!isDate(input.seen_at)) throw new ApiError(400, 'INVALID_INPUT', '본 날짜가 올바르지 않습니다.');
+    const location = parseLocation(req.body.lat, req.body.lng);
+    res.status(201).json(reports.addSighting(req.user, idParam(req), input, location));
+  });
+  api.get('/reports/:id/sightings', requireLogin, (req, res) => res.json(reports.listSightings(req.user, idParam(req))));
   api.post('/reports/:id/close', requireLogin, (req, res) => res.json(reports.close(req.user, idParam(req))));
 
   // ---------- QR 분실 예방 스티커 ----------
   api.get('/my/tags', requireLogin, (req, res) => res.json(tags.listMine(req.user)));
   api.post('/tags', requireLogin, (req, res) => {
-    const { label } = requireFields(req.body, { label: { label: '물건 이름', max: 40 } });
-    res.status(201).json(tags.create(req.user, label));
+    const input = requireFields(req.body, {
+      label: { label: '물건 이름', max: 40 },
+      category: { label: '종류', optional: true, oneOf: CATEGORIES },
+      features: { label: '나만 아는 특징', optional: true, max: 200 },
+    });
+    res.status(201).json(tags.create(req.user, input.label, input));
   });
   api.post('/tags/:id/deactivate', requireLogin, (req, res) => res.json(tags.deactivate(req.user, idParam(req))));
   // QR을 찍은 사람: 로그인 없이 물건 이름만 보고, 알리기는 로그인 후
@@ -245,6 +283,14 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     const id = idParam(req);
     const { action } = requireFields(req.body, { action: { label: '처리 방법', oneOf: ['confirm', 'dismiss'] } });
     res.json(claims.resolveReport(req.user, id, action));
+  });
+  // 스마트 보관소: 보관 장소와 보관함 번호
+  api.put('/admin/items/:id/storage', requireLogin, requireAdmin, (req, res) => {
+    const input = requireFields(req.body, {
+      place: { label: '보관 장소', max: 60 },
+      slot: { label: '보관함 번호', optional: true, max: 10, pattern: /^[A-Za-z0-9가-힣-]+$/ },
+    });
+    res.json(items.setStorage(req.user, idParam(req), input));
   });
   api.post('/admin/items/:id/dispose', requireLogin, requireAdmin, (req, res) =>
     res.json(items.dispose(req.user, idParam(req))));
