@@ -104,8 +104,10 @@ for (const [finder, title, category, place, foundAt, near, dLat, dLng] of past) 
 }
 
 // QR 분실 예방 스티커 예시: 이서연의 텀블러 QR을 김민준이 찍어 알렸다
-const tagId = db.prepare('INSERT INTO tags (owner_id, code, label) VALUES (?, ?, ?)').run(lee, 'demoTumbler1', '민트색 텀블러').lastInsertRowid;
-db.prepare('INSERT INTO tags (owner_id, code, label) VALUES (?, ?, ?)').run(lee, 'demoLaptop01', '회색 노트북');
+const addTag = db.prepare('INSERT INTO tags (owner_id, code, label, category, features) VALUES (?, ?, ?, ?, ?)');
+const tagId = addTag.run(lee, 'demoTumbler1', '민트색 텀블러', '기타', '바닥에 긁힌 자국').lastInsertRowid;
+addTag.run(lee, 'demoLaptop01', '회색 노트북', '전자기기', '왼쪽 위에 스티커 세 개');
+addTag.run(park, 'demoWallet01', '검은색 반지갑', '지갑', '안쪽에 영화표');
 db.prepare('INSERT INTO tag_reports (tag_id, finder_id, place, message, created_at) VALUES (?, ?, ?, ?, ?)')
   .run(tagId, kim, '중앙도서관 1층 로비', '1층 안내 데스크에 맡겨 뒀어요!', '2026-12-16 02:30:00');
 
@@ -125,7 +127,19 @@ addNote.run(kim, 'CLAIM_NEW', "'검은색 반지갑'에 소유 신청이 왔어�
 addNote.run(park, 'CLAIM_APPROVED', "'에어팟 프로' 소유 신청이 승인됐어요", '학생지원팀에서 물건을 받아 가세요.', `#/messages/${airpodsClaim}`, '2026-12-13 01:00:00');
 addNote.run(lee, 'MATCH', "'접이식 우산'과(와) 비슷한 물건이 등록됐어요", '물방울 무늬 접이식 우산 · 삼성문화회관 1층 입구', `#/items/${umbrella}`, '2026-12-14 05:00:00');
 addNote.run(lee, 'TAG_FOUND', "'민트색 텀블러'을(를) 누군가 주웠어요", '중앙도서관 1층 로비 · 1층 안내 데스크에 맡겨 뒀어요!', '#/tags', '2026-12-16 02:30:00');
+addNote.run(kim, 'SIGHTING', "'무선 마우스'을(를) 봤다는 제보가 왔어요", '공과대학 7호관 3층 복도 · 2026-12-12 · 복도 창틀에 회색 마우스가 놓여 있었어요.', '#/reports', '2026-12-12 07:00:00');
 addNote.run(lee, 'MESSAGE', '김민준님의 새 메시지', '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', `#/messages/${walletClaim}`, '2026-12-16 00:14:00');
+
+// 스마트 보관소: 보관 중·인계 대기 물건의 보관 장소
+const setStorage = db.prepare('UPDATE items SET storage_place = ?, storage_slot = ? WHERE id = ?');
+setStorage.run('학생지원팀 분실물 보관함', 'A-03', wallet);
+setStorage.run('학생지원팀 분실물 보관함', 'B-11', airpods);
+setStorage.run('중앙도서관 안내데스크', '', card);
+
+// 목격자 제보: 김민준의 '무선 마우스' 신고에 이서연이 본 곳을 알려 줌
+const mouseReport = db.prepare("SELECT id FROM lost_reports WHERE owner_id = ? AND title = '무선 마우스'").get(kim).id;
+db.prepare('INSERT INTO report_sightings (report_id, witness_id, place, seen_at, note, lat, lng, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+  .run(mouseReport, lee, '공과대학 7호관 3층 복도', '2026-12-12', '복도 창틀에 회색 마우스가 놓여 있었어요.', ...at('공과대학 7호관'), '2026-12-12 07:00:00');
 
 // 처리된 신청은 처리 몇 시간 전에 들어온 것으로 (반환 진행 기록의 날짜 순서가 맞게)
 db.prepare("UPDATE claims SET created_at = datetime(decided_at, '-6 hours') WHERE decided_at IS NOT NULL").run();
