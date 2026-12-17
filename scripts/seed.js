@@ -87,6 +87,28 @@ const charger = addItem.run(lee, '노트북 충전기', '전자기기', '공과�
 db.prepare("UPDATE items SET closed_at = '2026-11-14 06:00:00', closed_by = ? WHERE id = ?").run(admin, charger);
 setLocation.run(...at('공과대학 1호관'), charger);
 
+// 지난달까지 주인에게 돌아간 물건들 (히트맵·통계용): 도서관·식당·공대 쪽에서 많이 나온다
+const past = [
+  [kim, '흰색 무선 이어폰 한 쪽', '전자기기', '중앙도서관 1층 로비', '2026-10-08', '중앙도서관', 0.00012, -0.00008],
+  [lee, '갈색 카드지갑', '지갑', '중앙도서관 2층 열람실', '2026-10-21', '중앙도서관', -0.0001, 0.00015],
+  [park, '검정 텀블러', '기타', '후생관 학생식당', '2026-10-30', '후생관', 0.00008, 0.0001],
+  [kim, '공학용 계산기', '책·문구', '공과대학 7호관 강의실', '2026-11-03', '공과대학 7호관', 0, -0.00012],
+  [lee, '체크 셔츠', '의류', '진수당 앞 벤치', '2026-11-18', '진수당', 0.0001, 0],
+  [park, '학생증', '카드·신분증', '중앙도서관 출입구', '2026-11-25', '중앙도서관', 0.00018, 0.00004],
+];
+for (const [finder, title, category, place, foundAt, near, dLat, dLng] of past) {
+  const id = addItem.run(finder, title, category, place, foundAt, '주인에게 돌아간 물건', '확인 완료', 'HANDED_OVER').lastInsertRowid;
+  const [lat, lng] = at(near);
+  setLocation.run(lat + dLat, lng + dLng, id);
+  db.prepare("UPDATE items SET closed_at = date(?, '+3 days') || ' 06:00:00', closed_by = ? WHERE id = ?").run(foundAt, admin, id);
+}
+
+// QR 분실 예방 스티커 예시: 이서연의 텀블러 QR을 김민준이 찍어 알렸다
+const tagId = db.prepare('INSERT INTO tags (owner_id, code, label) VALUES (?, ?, ?)').run(lee, 'demoTumbler1', '민트색 텀블러').lastInsertRowid;
+db.prepare('INSERT INTO tags (owner_id, code, label) VALUES (?, ?, ?)').run(lee, 'demoLaptop01', '회색 노트북');
+db.prepare('INSERT INTO tag_reports (tag_id, finder_id, place, message, created_at) VALUES (?, ?, ?, ?, ?)')
+  .run(tagId, kim, '중앙도서관 1층 로비', '1층 안내 데스크에 맡겨 뒀어요!', '2026-12-16 02:30:00');
+
 // 등록 시각을 주운 날로 맞춘다 (관리자 통계의 월별 그래프가 자연스럽게)
 db.prepare("UPDATE items SET created_at = found_at || ' 09:00:00', updated_at = found_at || ' 09:00:00'").run();
 
@@ -102,7 +124,11 @@ const addNote = db.prepare('INSERT INTO notifications (user_id, type, title, bod
 addNote.run(kim, 'CLAIM_NEW', "'검은색 반지갑'에 소유 신청이 왔어요", '이서연님이 신청했어요.', `#/messages/${walletClaim}`, '2026-12-15 23:50:00');
 addNote.run(park, 'CLAIM_APPROVED', "'에어팟 프로' 소유 신청이 승인됐어요", '학생지원팀에서 물건을 받아 가세요.', `#/messages/${airpodsClaim}`, '2026-12-13 01:00:00');
 addNote.run(lee, 'MATCH', "'접이식 우산'과(와) 비슷한 물건이 등록됐어요", '물방울 무늬 접이식 우산 · 삼성문화회관 1층 입구', `#/items/${umbrella}`, '2026-12-14 05:00:00');
+addNote.run(lee, 'TAG_FOUND', "'민트색 텀블러'을(를) 누군가 주웠어요", '중앙도서관 1층 로비 · 1층 안내 데스크에 맡겨 뒀어요!', '#/tags', '2026-12-16 02:30:00');
 addNote.run(lee, 'MESSAGE', '김민준님의 새 메시지', '열람실 창가 자리에 있었어요. 안에 뭐가 들어 있었는지 기억나세요?', `#/messages/${walletClaim}`, '2026-12-16 00:14:00');
+
+// 처리된 신청은 처리 몇 시간 전에 들어온 것으로 (반환 진행 기록의 날짜 순서가 맞게)
+db.prepare("UPDATE claims SET created_at = datetime(decided_at, '-6 hours') WHERE decided_at IS NOT NULL").run();
 
 console.log('시드 완료: admin@campus.ac.kr / kim, lee, park@campus.ac.kr (비밀번호는 SEED_PASSWORD)');
 
