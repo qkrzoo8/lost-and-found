@@ -1,4 +1,4 @@
-/* 캠퍼스 분실물 찾기 — 팔레트: White #FFFFFF · Turquoise #8CBEBF · Coral #E5765C · Teal #344C4B · Spring #DFE0C3 */
+/* 대동분실지도 (전북대 분실물 지도) — 팔레트: White #FFFFFF · Turquoise #8CBEBF · Coral #E5765C · Teal #344C4B · Spring #DFE0C3 */
 :root {
   /* 이름은 역할 기준: forest = 주색(틸), forest-3 = 글자용 진한 터키석, lime = 스프링, sky = 터키석, coral = 알림·강조 */
   --forest: #344c4b;
@@ -47,6 +47,7 @@ svg.icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: no
 .brand b { display: block; font-size: 15px; letter-spacing: -.3px; line-height: 1.2; }
 .brand small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.2; }
 .brand .mark { width: 36px; height: 36px; border-radius: 11px; background: var(--forest); color: #fff; display: grid; place-items: center; }
+.brand .mark .logo-dot { fill: var(--coral, #e5765c); stroke: var(--coral, #e5765c); }
 .brand .mark svg.icon { width: 19px; height: 19px; stroke-width: 2.2; }
 .pills { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .5); border: 1px solid var(--line); }
 .pills a { position: relative; height: 36px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #55605f; white-space: nowrap; }

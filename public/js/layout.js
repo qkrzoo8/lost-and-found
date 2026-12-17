@@ -33,8 +33,8 @@ function renderLayout() {
   const now = currentMenu();
   const items = menuItems();
   const badge = (n) => (n ? `<span class="badge">${n > 99 ? '99+' : n}</span>` : '');
-  document.getElementById('logo').innerHTML = icon('search');
-  document.getElementById('logo-m').innerHTML = icon('search');
+  document.getElementById('logo').innerHTML = icon('logo');
+  document.getElementById('logo-m').innerHTML = icon('logo');
 
   document.getElementById('nav').innerHTML = items.map((m) =>
     `<a href="${m.href}" class="${m.href === now ? 'on' : ''}">${m.label}${badge(m.badge)}</a>`).join('');
