@@ -10,6 +10,8 @@ const { createMessages } = require('./messages');
 const { createNotifications } = require('./notifications');
 const { createReports } = require('./reports');
 const { createStats } = require('./stats');
+const { createTags } = require('./tags');
+const QRCode = require('qrcode');
 
 // 입력 검사: 필수값·길이·형식을 확인하고, 문제가 있으면 400 + 이유
 function requireFields(body, rules) {
@@ -55,6 +57,7 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
   const claims = createClaims(db, items, notes);
   const messages = createMessages(db, notes);
   const stats = createStats(db);
+  const tags = createTags(db, notes);
 
   const app = express();
   app.disable('x-powered-by');
@@ -116,6 +119,13 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     res.json(items.calendar(month));
   });
 
+  // 히트맵: ?days=30 처럼 최근 기간만 (1~365일), 없으면 전체
+  api.get('/items/heatmap', (req, res) => {
+    const days = req.query.days === undefined || req.query.days === '' ? null : Number(req.query.days);
+    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 365))
+      throw new ApiError(400, 'INVALID_DAYS', '기간은 1~365일 사이의 정수여야 합니다.');
+    res.json(items.heatmap(days));
+  });
   api.get('/items/:id', optionalLogin, (req, res) => res.json(items.get(idParam(req), req.user)));
 
   api.post('/items', requireLogin, (req, res) => {
@@ -189,6 +199,31 @@ function createApp({ db, jwtSecret, tokenExpiresIn, storageDays = 60 }) {
     res.status(201).json(reports.create(req.user, input, location));
   });
   api.post('/reports/:id/close', requireLogin, (req, res) => res.json(reports.close(req.user, idParam(req))));
+
+  // ---------- QR 분실 예방 스티커 ----------
+  api.get('/my/tags', requireLogin, (req, res) => res.json(tags.listMine(req.user)));
+  api.post('/tags', requireLogin, (req, res) => {
+    const { label } = requireFields(req.body, { label: { label: '물건 이름', max: 40 } });
+    res.status(201).json(tags.create(req.user, label));
+  });
+  api.post('/tags/:id/deactivate', requireLogin, (req, res) => res.json(tags.deactivate(req.user, idParam(req))));
+  // QR을 찍은 사람: 로그인 없이 물건 이름만 보고, 알리기는 로그인 후
+  api.get('/t/:code', optionalLogin, (req, res) => res.json(tags.publicView(req.params.code, req.user)));
+  api.post('/t/:code/found', requireLogin, (req, res) => {
+    const input = requireFields(req.body, {
+      place: { label: '주운 곳', optional: true, max: 100 },
+      message: { label: '남길 말', min: 5, max: 300 },
+    });
+    res.status(201).json(tags.reportFound(req.user, req.params.code, input));
+  });
+  // QR 그림(SVG): 이 서비스 주소 + #/t/코드
+  api.get('/t/:code/qr.svg', async (req, res, next) => {
+    try {
+      const tag = tags.findByCode(req.params.code);
+      const svg = await QRCode.toString(`${req.protocol}://${req.get('host')}/#/t/${tag.code}`, { type: 'svg', margin: 1, color: { dark: '#344c4b' } });
+      res.type('image/svg+xml').send(svg);
+    } catch (err) { next(err); }
+  });
 
   // ---------- 알림 ----------
   api.get('/notifications', requireLogin, (req, res) => res.json(notes.list(req.user)));
