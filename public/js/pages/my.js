@@ -6,7 +6,7 @@ async function myPage() {
   const ready = claims.filter((c) => c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER').length;
 
   app.innerHTML = `
-    ${pageHead('내 신청', '내 신청', '소유 신청 결과와 내가 등록한 분실물을 확인하세요.', `<a class="btn ghost" href="#/tags">${icon('qr')}QR 분실 예방 스티커</a>`)}
+    ${pageHead('내 신청', '내 신청', '소유 신청 결과와 내가 등록한 분실물을 확인하세요.', `<a class="btn ghost" href="#/tags">${icon('qr')}내 물품 사전 등록·QR</a>`)}
     <div id="msg">${msgBox(takeFlash(), 'ok')}</div>
     <div class="stats">
       <div class="stat dark"><b>${waiting}</b><span>확인 기다리는 신청</span></div>
@@ -26,7 +26,8 @@ function claimRow(c) {
   const item = { id: c.item_id, title: c.item_title, has_photo: c.has_photo, category: c.category, updated_at: c.item_updated_at };
   const note = c.status === 'APPROVED' && c.item_status === 'PENDING_HANDOVER' ? ' · <b style="color:var(--stored)">학생지원팀에서 받아 가세요</b>' : '';
   // 인계 확인 코드: 받으러 갈 때 학생지원팀에 알려 주는 6자리 (본인에게만 보임)
-  const code = c.handover_code ? `<div class="handover-code"><small>인계 확인 코드</small><b>${esc(c.handover_code)}</b><span>받으러 갈 때 학생지원팀에 알려 주세요. 다른 사람에게 보여 주지 마세요.</span></div>` : '';
+  const where = c.storage_place ? `<span>보관 장소: <b style="font-size:inherit;letter-spacing:0">${esc(c.storage_place)}${c.storage_slot ? ` ${esc(c.storage_slot)}번 보관함` : ''}</b></span>` : '';
+  const code = c.handover_code ? `<div class="handover-code"><small>인계 확인 코드</small><b>${esc(c.handover_code)}</b>${where}<span>받으러 갈 때 학생지원팀에 알려 주세요. 다른 사람에게 보여 주지 마세요.</span></div>` : '';
   return `
     <div class="row-card">
       <a class="thumb" href="#/items/${c.item_id}">${photoOf(item)}</a>
